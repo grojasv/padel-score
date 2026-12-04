@@ -222,7 +222,7 @@ await test('intro: skip, no replay, ?intro, reduced motion; RV Labs link in the 
   await page.locator('a[href="#/setup"]').click();
   await page.locator('#setupForm').waitFor(); // the hub works after the intro
   const link = page.locator('.foot .ver a');
-  assert.equal(await link.getAttribute('href'), 'https://grojasv.github.io/rvlabs-website/');
+  assert.equal(await link.getAttribute('href'), 'https://rvlabs.app/');
   assert.equal((await link.innerText()).trim(), 'RV Labs');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`${URL_}?intro#/`);
