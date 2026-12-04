@@ -2,6 +2,11 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.11.3] - 2026-12-04
+### Changed
+- Redrew Bolo's base and powered-up forms with distinct hair silhouettes, a new expression, and a golden aura.
+- Synchronized the power-up's rising charge and impact sound with a gold pulse and an expanding ring across the scoreboard.
+
 ## [0.11.2] - 2026-11-13
 ### Fixed
 (Found by playing ping pong matches at 844×390, 568×320 and 390×844.)

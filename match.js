@@ -83,6 +83,8 @@
   };
   const icon = (name) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
   const TAP_GUARD = 600;
+  const POWER_IMPACT_MS = 260;
+  const POWER_MS = 850;
 
   // ---------- sound (Web Audio beeps play even when the voice is muted) ----------
   let audio = null;
@@ -100,20 +102,38 @@
   // A point heard by voice: louder and three notes, so it can be heard from the far end of the court.
   const heardSound = (team) => { const f = team === 'red' ? [660, 880, 1100] : [587, 784, 988]; f.forEach((x, i) => tone(x, 110, i * 100, 0.6)); };
   const undoSound = () => { tone(700, 90); tone(440, 140, 90); };
-  // Bolo powers up (gold hair): a rising roar, a crackle, then a bright chord.
-  function powerSound(delay = 250) {
-    if (!audio) return;
-    const t0 = audio.currentTime + delay / 1000;
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(90, t0); o.frequency.exponentialRampToValueAtTime(880, t0 + 0.6);
-    g.gain.setValueAtTime(0.001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.5); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.7);
-    o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.72);
-    const n = audio.createBuffer(1, audio.sampleRate * 0.25, audio.sampleRate), d = n.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-    const src = audio.createBufferSource(), ng = audio.createGain();
-    src.buffer = n; ng.gain.value = 0.3; src.connect(ng).connect(audio.destination); src.start(t0 + 0.55);
-    [1047, 1319, 1568].forEach((f) => tone(f, 450, delay + 650, 0.3));
+  // The rising charge lands on the same beat as the gold ring.
+  function powerSound() {
+    if (audio?.state !== 'running') return;
+    const start = audio.currentTime;
+    const impact = start + POWER_IMPACT_MS / 1000;
+    function sweep(type, from, to, at, peakAt, end, volume) {
+      const oscillator = audio.createOscillator(), envelope = audio.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(from, at);
+      oscillator.frequency.exponentialRampToValueAtTime(to, end);
+      envelope.gain.setValueAtTime(0.001, at);
+      envelope.gain.exponentialRampToValueAtTime(volume, peakAt);
+      envelope.gain.exponentialRampToValueAtTime(0.001, end);
+      oscillator.connect(envelope).connect(audio.destination);
+      oscillator.start(at);
+      oscillator.stop(end);
+    }
+    sweep('sawtooth', 105, 760, start, impact - 0.02, impact, 0.15);
+    sweep('triangle', 165, 55, impact, impact + 0.012, impact + 0.23, 0.22);
+
+    const noise = audio.createBuffer(1, Math.round(audio.sampleRate * 0.13), audio.sampleRate);
+    const samples = noise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 2;
+    const burst = audio.createBufferSource(), filter = audio.createBiquadFilter(), level = audio.createGain();
+    burst.buffer = noise;
+    filter.type = 'bandpass';
+    filter.frequency.value = 1750;
+    level.gain.value = 0.24;
+    burst.connect(filter).connect(level).connect(audio.destination);
+    burst.start(impact);
+
+    [784, 988, 1175].forEach((freq, i) => tone(freq, 330, POWER_IMPACT_MS + 35 + 28 * i, 0.10));
   }
 
   // ---------- speech ----------
@@ -235,7 +255,7 @@
     Bolo.sport = pp ? 'pingpong' : 'padel';
     const BALL = pp ? '🏓' : '🎾';
     let lastTap = 0, listener = null, micState = 'off', flash = null, flashTimer = null, moodTimer = null, tick = null;
-    let mood = 'idle', speakTimer = null, closed = false, wasGold = null, poweringUntil = 0, micSince = 0; // null: not painted yet, so no power-up on open
+    let mood = 'idle', speakTimer = null, closed = false, wasGold = null, poweringUntil = 0, powerLayer = null, micSince = 0; // null: not painted yet, so no power-up on open
     const lastLine = {};
     // Effects (fx.js): what the last render showed, so only a real change rolls, and which half just scored.
     let shown = null, rollDir = 'up', pulse = null;
@@ -529,22 +549,29 @@
       const gold = m.state.finished ? m.state.winner !== 'draw' : !!(st.red || st.blue) || Scoring.isGolden(m.state);
       const shown = m.state.finished ? 'cheer' : gold ? 'fierce' : mood;
       w.innerHTML = Bolo.svg(shown, { gold });
+      if (!gold && wasGold) clearPowerUp();
       w.classList.toggle('powered', gold && !m.state.finished);
-      w.classList.toggle('powering', Date.now() < poweringUntil); // render() rebuilds the wrap: keep the animation on
       w.classList.toggle('onfire', !m.state.finished && !!streak());
       if (wasGold === false && gold && !m.state.finished) powerUp(w);
+      const remaining = poweringUntil - Date.now();
+      if (remaining > 0) {
+        w.style.setProperty('--power-duration', `${POWER_MS}ms`);
+        w.style.setProperty('--power-offset', `${remaining - POWER_MS}ms`);
+      }
+      w.classList.toggle('powering', remaining > 0);
       wasGold = gold;
       if (lookTeam) w.style.setProperty('--look-x', lookTeam === 'red' ? '-4px' : '4px');
     }
     function powerUp(w) {
+      clearPowerUp();
       powerSound();
-      poweringUntil = Date.now() + 700;
-      w.classList.add('powering');
-      const f = document.createElement('div');
-      f.className = 'power-flash';
-      f.addEventListener('animationend', () => f.remove());
-      document.body.appendChild(f);
-      setTimeout(() => f.remove(), 1500); // also when animations are off
+      poweringUntil = Date.now() + POWER_MS;
+      powerLayer = Fx?.powerUp(w, POWER_IMPACT_MS, POWER_MS);
+    }
+    function clearPowerUp() {
+      poweringUntil = 0;
+      powerLayer?.remove();
+      powerLayer = null;
     }
     function react(team, events) {
       const w = el.querySelector('.bolo-wrap');
@@ -896,6 +923,7 @@
 
     function close() {
       closed = true;
+      clearPowerUp();
       clearInterval(tick);
       clearTimeout(speakTimer); clearTimeout(moodTimer); clearTimeout(flashTimer); clearTimeout(summaryTimer);
       listener?.stop(); listener = null;
