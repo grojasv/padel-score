@@ -91,13 +91,44 @@ main { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
 /* Powered up (gold hair): bigger, stays in front of the board. powering = the moment it happens. */
 .centre .bolo-wrap { transition: transform 0.35s cubic-bezier(.3, 1.6, .5, 1); z-index: 2; }
 .centre .bolo-wrap.powered { transform: scale(1.25); }
-.centre .bolo-wrap.powering { animation: powerup 0.7s ease-out; }
+.centre .bolo-wrap.powering { animation: powerup var(--power-duration) ease-out var(--power-offset); }
 @keyframes powerup {
-  0% { transform: scale(1); } 20% { transform: scale(1.7) rotate(-4deg); } 35% { transform: scale(1.5) rotate(4deg); }
-  50% { transform: scale(1.6) rotate(-3deg); } 70% { transform: scale(1.35) rotate(2deg); } 100% { transform: scale(1.25); }
+  0% { transform: scale(1); }
+  23% { transform: scale(1.03, 0.94) rotate(-5deg); }
+  31% { transform: scale(1.48) rotate(4deg); }
+  55% { transform: scale(1.17) rotate(-2deg); }
+  100% { transform: scale(1.25); }
 }
-.power-flash { position: fixed; inset: 0; z-index: 50; pointer-events: none; background: radial-gradient(circle, #fff 0%, #ffe066 45%, #ffcf24 100%); opacity: 0; animation: powerflash 0.7s ease-out; }
-@keyframes powerflash { 0% { opacity: 0.95; } 25% { opacity: 0; } 45% { opacity: 0.8; } 100% { opacity: 0; } }
+@media (orientation: portrait) {
+  @keyframes powerup {
+    0% { transform: scale(1); }
+    23% { transform: scale(1, 0.95) rotate(-4deg); }
+    31% { transform: scale(1.22) rotate(3deg); }
+    55% { transform: scale(1.06) rotate(-2deg); }
+    100% { transform: scale(1.12); }
+  }
+}
+.power-flash { position: fixed; inset: 0; z-index: 50; pointer-events: none; overflow: hidden; }
+.power-flash::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at var(--power-x) var(--power-y), #fff5b5, #ffbd43 24%, transparent 62%);
+  box-shadow: inset 0 0 40px 8px #ffc542;
+  animation: power-glow var(--power-tail) ease-out var(--power-impact) both;
+}
+.power-flash::after {
+  content: ''; position: absolute; left: var(--power-x); top: var(--power-y);
+  width: 74vmax; height: 74vmax; border: 2px solid #fff3ae; border-radius: 50%;
+  box-shadow: inset 0 0 18px #ffbd43, 0 0 20px #ffbd43;
+  animation: power-ring var(--power-tail) cubic-bezier(.12, .64, .32, 1) var(--power-impact) both;
+}
+@keyframes power-glow {
+  0% { opacity: 0; } 11% { opacity: 0.47; } 100% { opacity: 0; }
+}
+@keyframes power-ring {
+  0% { transform: translate(-50%, -50%) scale(0.06); opacity: 0; }
+  15% { opacity: 0.85; }
+  100% { transform: translate(-50%, -50%) scale(1.38); opacity: 0; }
+}
 @keyframes bob { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-6px) scale(1.02, 0.985); } }
 .bolo-eyes { transform-box: view-box; transform-origin: 100px 147px; animation: blink-eyes 4.6s infinite; }
 @keyframes blink-eyes { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.08); } }

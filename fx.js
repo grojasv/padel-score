@@ -1,5 +1,5 @@
 /* Padel Score effects: vibration, confetti, the court drawn at match start and the result card to share.
- * Browser only: window.Fx = { calm, buzz, confetti, courtIntro, card, share }. Every layer ignores taps
+ * Browser only: window.Fx = { calm, buzz, confetti, courtIntro, powerUp, card, share }. Every layer ignores taps
  * (pointer-events: none), so nothing here delays a point. With "reduce motion" on, the animations do not run. */
 (() => {
   'use strict';
@@ -12,6 +12,18 @@
     document.body.appendChild(d);
     setTimeout(() => d.remove(), ms);
     return d;
+  }
+
+  function powerUp(mascot, impact, duration) {
+    if (calm()) return;
+    const { left, top, width, height } = mascot.getBoundingClientRect();
+    const flash = layer('power-flash', duration);
+    flash.setAttribute('aria-hidden', 'true');
+    flash.style.setProperty('--power-x', `${left + width / 2}px`);
+    flash.style.setProperty('--power-y', `${top + height * 0.6}px`);
+    flash.style.setProperty('--power-impact', `${impact}ms`);
+    flash.style.setProperty('--power-tail', `${duration - impact}ms`);
+    return flash;
   }
 
   const SHADES = { red: ['#e63946', '#ff8a93', '#b8202d'], blue: ['#0f8a3c', '#4ade80', '#06603a'] };
@@ -117,5 +129,5 @@
     return 'saved';
   }
 
-  window.Fx = { calm, buzz, confetti, courtIntro, card, share };
+  window.Fx = { calm, buzz, confetti, courtIntro, powerUp, card, share };
 })();
