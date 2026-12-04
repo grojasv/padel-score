@@ -2,6 +2,17 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.12.0] - 2026-12-04
+### Added
+- **Link preview.** A shared link shows a card with Bolo, the name and one line (`icons/og.png`, Open Graph and Twitter tags).
+- **RV Labs link** in the footer, next to the version.
+- **`?intro` in the URL plays the intro again**, for testing and screenshots. Reduced motion still turns it off.
+### Changed
+- The page title is «Padel Score · Bolo». The PNG icon is also linked as a favicon fallback.
+- New README, with the long parts moved to `docs/DEVELOPMENT.md`.
+### Tested
+- `test-browser.mjs`: a tap skips the intro, a reload does not replay it, `?intro` forces it, reduced motion stops it, the hub works after it, and the footer has the RV Labs link.
+
 ## [0.11.2] - 2026-11-13
 ### Fixed
 (Found by playing ping pong matches at 844×390, 568×320 and 390×844.)

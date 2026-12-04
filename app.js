@@ -1,7 +1,7 @@
 // Padel Score: the hub (Bolo, new match, setup, history) and the shell (languages, install, footer).
 // No build step. The scoreboard lives in match.js, the rules in scoring.js, voice input in voice.js, Bolo in mascot.js.
 (() => {
-  const VERSION = '0.11.2'; // keep in sync with CHANGELOG.md
+  const VERSION = '0.12.0'; // keep in sync with CHANGELOG.md
   const LANGS = ['es', 'ca', 'en'];
   const KEY = { lang: 'padel-score.lang', setup: 'padel-score.setup', current: 'padel-score.current', log: 'padel-score.log' };
 
@@ -155,9 +155,11 @@
 
   // ---------- intro: once per app open, Bolo drops in and the hub pops into place (style.css, .intro) ----------
   // A tap skips it and still does what it was meant to do. Not shown with "reduce motion" or when a match is open.
+  // ?intro in the URL plays it again (for testing and screenshots).
   function playIntro() {
     let seen = true;
     try { seen = !!sessionStorage.getItem('padel-score.intro'); sessionStorage.setItem('padel-score.intro', '1'); } catch { /* private mode: no intro */ }
+    if (new URLSearchParams(location.search).has('intro')) seen = false;
     if (seen || Fx.calm() || /^#\/(match|setup|settings)/.test(location.hash)) return;
     const root = document.documentElement;
     const end = () => { root.classList.remove('intro'); document.removeEventListener('pointerdown', end, true); };
@@ -479,7 +481,7 @@
   function renderFoot() {
     foot.innerHTML = `${standalone ? '' : `<button class="btn small" id="installBtn" type="button">📲 ${esc(t(TEXT.install))}</button>
       <p class="install-help" id="installHelp" hidden>${esc(t(TEXT.installOther))}</p>`}
-      <p class="ver">Padel Score v${VERSION}</p>`;
+      <p class="ver">Padel Score v${VERSION} · <a href="https://grojasv.github.io/rvlabs-website/">RV Labs</a></p>`;
     $('installBtn')?.addEventListener('click', async () => {
       if (!installEvent) { $('installHelp').hidden = !$('installHelp').hidden; return; }
       installEvent.prompt();
