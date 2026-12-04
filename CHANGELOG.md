@@ -2,6 +2,12 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.12.2] - 2026-12-04
+### Changed
+- **Link preview in English:** the card (`icons/og.png`) and its `og:description` now say "Bolo keeps your padel score and calls every point out loud." The image URL carries `?v=2` so chat apps fetch the new card.
+- `docs/mascot.svg` and `docs/phones.png` show the redrawn Bolo.
+- Service worker cache `padel-score-0.12.2`.
+
 ## [0.12.1] - 2026-12-04
 ### Changed
 - Redrew Bolo's base and powered-up forms with distinct hair silhouettes, a new expression, and a golden aura.

@@ -1,29 +1,35 @@
 <svg class="bolo mood-happy" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bolo">
   <defs>
-    <radialGradient id="boloBall1" cx="38%" cy="32%" r="75%">
-      <stop offset="0" stop-color="#f4ff9c"/><stop offset="0.55" stop-color="#dcef3a"/><stop offset="1" stop-color="#a9c21a"/>
+    <radialGradient id="bolo1-ball" cx="36%" cy="28%" r="77%">
+      <stop stop-color="#f5ffa6"/><stop offset="0.58" stop-color="#d8ed43"/><stop offset="1" stop-color="#91b527"/>
     </radialGradient>
   </defs>
-  <ellipse class="bolo-shadow" cx="100" cy="212" rx="46" ry="7" fill="#000" opacity="0.18"/>
+  <ellipse class="bolo-shadow" cx="100" cy="213" rx="50" ry="5" fill="#101321" opacity="0.22"/>
   <g class="bolo-body">
-    <g class="bolo-hair">
-      
-      <polygon points="44,112 18,92 46,88 22,58 58,70 52,30 82,58 96,8 110,54 140,22 134,64 176,44 152,84 184,92 156,112 140,92 120,86 100,84 80,86 60,94" fill="#1d1a12" stroke="#1d1a12" stroke-width="3" stroke-linejoin="round"/>
-      <polyline points="58,70 70,84 82,58 92,78 110,54 118,74 134,64" fill="none" stroke="#3b3628" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="100" cy="140" r="66" fill="url(#bolo1-ball)" stroke="#181723" stroke-width="3.5"/>
+    <circle cx="100" cy="140" r="61" fill="none" stroke="#f5ffa6" stroke-width="3" stroke-dasharray="0.4 4.2" stroke-linecap="round" opacity="0.75"/>
+    <path d="M51 101 Q66 124 54 148 Q47 164 48 179 M149 101 Q134 124 146 148 Q153 164 152 179" fill="none" stroke="#ffffed" stroke-width="5" stroke-linecap="round"/>
+    <g stroke="#181723" stroke-width="3" stroke-linejoin="round">
+      <path d="M48 179 Q69 189 88 191 L100 198 L114 191 Q136 187 152 179 A66 66 0 0 1 48 179 Z" fill="#f57b32"/>
+      <path d="M82 189 Q92 190 100 197 Q110 191 119 189 L113 204 Q100 208 87 204 Z" fill="#3155a9"/>
+      <path d="M56 185 Q67 192 77 194 M124 195 Q137 192 144 185" fill="none" stroke="#ffbd61" stroke-width="2.5" stroke-linecap="round"/>
     </g>
-    <circle cx="100" cy="140" r="66" fill="url(#boloBall1)" stroke="#1d1a12" stroke-width="3"/>
-    <circle cx="100" cy="140" r="62" fill="none" stroke="#f4ff9c" stroke-width="3" stroke-dasharray="1.5 4" opacity="0.8"/>
-    <path d="M48 100 Q76 140 48 182" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
-    <path d="M152 100 Q124 140 152 182" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
-    <polygon points="64,92 72,106 84,92 96,108 108,92 122,104 136,92" fill="#1d1a12" stroke="#1d1a12" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M66 120 Q78 110 90 118" stroke="#1d1a12" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M110 118 Q122 110 134 120" stroke="#1d1a12" stroke-width="6" stroke-linecap="round" fill="none"/>
-    <g class="bolo-eyes"><path d="M65 130 Q80 126 91 136 Q93 160 78 160 Q64 160 65 130 Z" fill="#ffffff" stroke="#1d1a12" stroke-width="3"/><path d="M135 130 Q120 126 109 136 Q107 160 122 160 Q136 160 135 130 Z" fill="#ffffff" stroke="#1d1a12" stroke-width="3"/>
-      <g class="bolo-pupils">
-        <ellipse cx="80" cy="147" rx="7" ry="9" fill="#1d1a12"/><ellipse cx="120" cy="147" rx="7" ry="9" fill="#1d1a12"/>
-        <circle cx="82.5" cy="143" r="2.8" fill="#ffffff"/><circle cx="122.5" cy="143" r="2.8" fill="#ffffff"/>
-      </g></g>
-    <ellipse cx="62" cy="166" rx="8" ry="5" fill="#ff8a65" opacity="0.45"/><ellipse cx="138" cy="166" rx="8" ry="5" fill="#ff8a65" opacity="0.45"/>
-    <g class="bolo-mouth"><path d="M84 170 Q100 170 116 170 Q114 192 100 192 Q86 192 84 170 Z" fill="#5a1420" stroke="#1d1a12" stroke-width="3" stroke-linejoin="round"/><path d="M92 186 Q100 180 108 186 Q100 192 92 186 Z" fill="#f07a8a"/></g>
-    
+    <g class="bolo-hair">
+      <path d="M49 117 Q31 113 28 99 L12 79 Q36 87 49 81 Q27 65 21 41 Q47 56 65 53 Q56 34 57 20 Q73 36 96 40 Q112 22 133 11 Q130 33 120 46 Q150 27 179 28 Q168 54 148 67 Q167 59 187 67 Q173 90 153 97 Q164 100 170 113 Q154 115 147 124 Q142 107 127 97 Q128 112 121 123 Q115 106 103 100 Q91 113 73 120 Q83 109 83 98 Q62 110 49 117 Z" fill="#181723"/>
+      <path d="M30 52 Q56 66 77 63 Q71 48 62 32 Q80 47 98 48 Q109 32 123 23 Q118 41 107 56 Q138 40 170 34 Q157 56 130 72 Q156 64 177 70 Q160 86 137 90 Q149 96 156 108 Q141 97 121 89 Q123 103 121 111 Q111 98 102 95 Q91 103 83 107 Q88 97 90 90 Q68 97 49 109 Q42 102 33 92 Q52 95 63 84 Q46 78 30 52 Z" fill="#222337"/>
+      <path d="M43 58 Q65 72 83 66 Q97 54 111 47 M119 62 Q140 47 158 43 M62 91 Q80 87 96 74" fill="none" stroke="#606887" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+      <path d="M49 117 Q31 113 28 99 L12 79 Q36 87 49 81 Q27 65 21 41 Q47 56 65 53 Q56 34 57 20 Q73 36 96 40 Q112 22 133 11 Q130 33 120 46 Q150 27 179 28 Q168 54 148 67 Q167 59 187 67 Q173 90 153 97 Q164 100 170 113 Q154 115 147 124 Q142 107 127 97 Q128 112 121 123 Q115 106 103 100 Q91 113 73 120 Q83 109 83 98 Q62 110 49 117 Z" fill="none" stroke="#181723" stroke-width="3.5" stroke-linejoin="round"/>
+    </g>
+    <g class="bolo-eyes">
+      <clipPath id="bolo1-eyes"><path d="M59 128 Q73 119 92 132 Q92 148 77 150 Q63 150 59 128 Z"/><path d="M59 128 Q73 119 92 132 Q92 148 77 150 Q63 150 59 128 Z" transform="translate(200 0) scale(-1 1)"/></clipPath>
+      <path d="M59 128 Q73 119 92 132 Q92 148 77 150 Q63 150 59 128 Z" fill="#fffdf3" stroke="#181723" stroke-width="3" stroke-linejoin="round"/><g transform="translate(200 0) scale(-1 1)"><path d="M59 128 Q73 119 92 132 Q92 148 77 150 Q63 150 59 128 Z" fill="#fffdf3" stroke="#181723" stroke-width="3" stroke-linejoin="round"/></g>
+      <g clip-path="url(#bolo1-eyes)"><g class="bolo-pupils"><ellipse cx="78" cy="138" rx="7.5" ry="10" fill="#181723"/>
+      <circle cx="76" cy="135" r="2.5" fill="#fff"/><ellipse cx="122" cy="138" rx="7.5" ry="10" fill="#181723"/>
+      <circle cx="120" cy="135" r="2.5" fill="#fff"/></g></g>
+    </g><path d="M61 122 Q70 114 85 121" fill="none" stroke="#181723" stroke-width="4" stroke-linecap="round"/><g transform="translate(200 0) scale(-1 1)"><path d="M61 122 Q70 114 85 121" fill="none" stroke="#181723" stroke-width="4" stroke-linecap="round"/></g>
+    <path d="M100 146 L96 155 Q99 158 103 155 M61 154 L66 158 M139 154 L134 158" fill="none" stroke="#62781c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <g class="bolo-mouth" stroke="#181723" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M81 167 Q99 172 119 165 Q116 188 100 189 Q87 189 81 167 Z" fill="#561e35"/>
+      <path d="M85 170 Q100 173 115 169 L113 174 Q100 178 87 174 Z" fill="#fffdf3" stroke="none"/>
+      <path d="M92 183 Q99 178 110 182 Q106 187 100 187 Q95 187 92 183 Z" fill="#ff8e88" stroke="none"/></g>
   </g>
 </svg>
