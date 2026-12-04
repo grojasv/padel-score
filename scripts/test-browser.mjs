@@ -204,6 +204,32 @@ for (const [width, height] of [[320, 568], [390, 844]]) for (const dark of [fals
   });
 }
 
+// ---------- intro: a tap skips it, a reload does not replay it, ?intro forces it, reduce motion turns it off ----------
+await test('intro: skip, no replay, ?intro, reduced motion; RV Labs link in the footer', { width: 390, height: 844 }, async (page) => {
+  const playing = () => page.evaluate(() => document.documentElement.classList.contains('intro'));
+  await page.goto(URL_);
+  await page.locator('.hero').waitFor();
+  assert.ok(await playing(), 'the intro plays when the app opens');
+  await page.mouse.click(8, 830); // an empty corner
+  assert.ok(!(await playing()), 'a tap skips the intro');
+  await page.reload();
+  await page.locator('.hero').waitFor();
+  assert.ok(!(await playing()), 'a reload in the same session does not replay it');
+  await page.goto(`${URL_}?intro`);
+  await page.locator('.hero').waitFor();
+  assert.ok(await playing(), '?intro forces the intro');
+  await page.waitForFunction(() => !document.documentElement.classList.contains('intro'), null, { timeout: 3000 });
+  await page.locator('a[href="#/setup"]').click();
+  await page.locator('#setupForm').waitFor(); // the hub works after the intro
+  const link = page.locator('.foot .ver a');
+  assert.equal(await link.getAttribute('href'), 'https://grojasv.github.io/rvlabs-website/');
+  assert.equal((await link.innerText()).trim(), 'RV Labs');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${URL_}?intro#/`);
+  await page.locator('.hero').waitFor();
+  assert.ok(!(await playing()), 'no intro with reduced motion, even with ?intro');
+});
+
 await browser.close();
 server.close();
 console.log(`${passed} passed${failed ? `, ${failed} FAILED` : ''}`);
