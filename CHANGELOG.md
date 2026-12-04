@@ -2,6 +2,11 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.12.3] - 2026-12-05
+### Changed
+- The **RV Labs** link in the footer and the README now goes straight to https://rvlabs.app/, the site's new address.
+- Service worker cache `padel-score-0.12.3`.
+
 ## [0.12.2] - 2026-12-04
 ### Changed
 - **Link preview in English:** the card (`icons/og.png`) and its `og:description` now say "Bolo keeps your padel score and calls every point out loud." The image URL carries `?v=2` so chat apps fetch the new card.

@@ -1,7 +1,7 @@
 // Padel Score: the hub (Bolo, new match, setup, history) and the shell (languages, install, footer).
 // No build step. The scoreboard lives in match.js, the rules in scoring.js, voice input in voice.js, Bolo in mascot.js.
 (() => {
-  const VERSION = '0.12.2'; // keep in sync with CHANGELOG.md
+  const VERSION = '0.12.3'; // keep in sync with CHANGELOG.md
   const LANGS = ['es', 'ca', 'en'];
   const KEY = { lang: 'padel-score.lang', setup: 'padel-score.setup', current: 'padel-score.current', log: 'padel-score.log' };
 
@@ -481,7 +481,7 @@
   function renderFoot() {
     foot.innerHTML = `${standalone ? '' : `<button class="btn small" id="installBtn" type="button">📲 ${esc(t(TEXT.install))}</button>
       <p class="install-help" id="installHelp" hidden>${esc(t(TEXT.installOther))}</p>`}
-      <p class="ver">Padel Score v${VERSION} · <a href="https://grojasv.github.io/rvlabs-website/">RV Labs</a></p>`;
+      <p class="ver">Padel Score v${VERSION} · <a href="https://rvlabs.app/">RV Labs</a></p>`;
     $('installBtn')?.addEventListener('click', async () => {
       if (!installEvent) { $('installHelp').hidden = !$('installHelp').hidden; return; }
       installEvent.prompt();
