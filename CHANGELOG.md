@@ -2,6 +2,15 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.12.4] - 2026-12-05
+### Changed
+- Tooling only, nothing changes in the app. The scripts now need only Node and Google Chrome: the browser test and the icon script drive Chrome through `playwright-core` (no more bundled Chromium, uv, Python or resvg).
+- `scripts/make-icons.mjs` also writes `docs/mascot.svg`. The icons were redrawn with Chrome and look the same.
+- `scripts/validate.mjs` also checks that every file in the service worker's list exists, that `index.html` has its tags (favicon, theme colours, link preview) and that the manifest is complete.
+- Service worker cache `padel-score-0.12.4`.
+### Tested
+- `test-browser.mjs` runs on Google Chrome. Chrome on a desktop has a share sheet, so the test takes it away to keep checking that the result card downloads. New test: the language switch (ES, CA, EN, kept after a reload) and the setup and settings screens at 320×568 and 390×844.
+
 ## [0.12.3] - 2026-12-05
 ### Changed
 - The **RV Labs** link in the footer and the README now goes straight to https://rvlabs.app/, the site's new address.
