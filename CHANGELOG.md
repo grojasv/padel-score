@@ -2,6 +2,11 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.18.1] - 2026-12-05
+### Changed
+- **Kit 1.3.1** (from 1.3.0), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).
+- Service worker cache `padel-score-0.18.1`.
+
 ## [0.18.0] - 2026-12-05
 ### Changed
 - Redrew Bolo as the Rally Fighter with a blue headband, court shoes and a racket for each sport. At Golden Point his hair turns bright yellow and spikes up.
