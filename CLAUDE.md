@@ -4,18 +4,22 @@ Phone scoreboard for padel and tennis, run by Bolo (a padel ball mascot) with vo
 
 ## Files
 - `index.html`, `style.css`: the shell. Tokens on `:root`, light and dark.
-- `app.js`: hub, setup, history, languages, install, footer. **`VERSION` here must match `CHANGELOG.md`.**
+- `app.json`: what the app is (id, names, pitch, description, colours, prefix, birthday, the costume anchors). **It is the source:** edit it, then `node kit/tools/app-json.mjs --write` rewrites the marked regions in `index.html` and `README.md` and the manifest's names and colours. `npm test` checks they agree.
+- `kit/`: the RV Labs kit, a **vendored copy** from `grojasv/rvlabs-skeleton` (`kit/MANIFEST.json` holds a SHA-256 per file; `node kit/tools/check.mjs` checks it). **Never edit `kit/` here.** A change to the kit is made in the skeleton and synced: `node scripts/sync.mjs ../padel-score` from the skeleton. The guide is the skeleton's `docs/KIT.md`. The kit runs languages, the footer and the install button, What's new and the changelog, updates, the intro's decision, backup, costumes and secrets.
+- `app.js`: hub, setup, settings, history, and the kit wiring (`Kit.config`, busy rule, backup in Ajustes, secrets). **`VERSION` here must match `CHANGELOG.md`.**
 - `scoring.js`: pure padel scoring engine (UMD, no DOM). Every rule change gets a test in `scripts/test-scoring.mjs`.
 - `pingpong.js`: ping pong engine with the same API (`Match.engine(setup)` picks one by `setup.sport`). Tests in `scripts/test-pingpong.mjs`.
 - `match.js`: the scoreboard, undo/edit, clock, voice out. `voice.js`: speech recognition and command matching.
 - `fx.js`: effects that never block a tap: vibration, confetti, the court drawn at match start, the share card (canvas). All motion is off under `prefers-reduced-motion`.
 - `mascot.js`: Bolo as SVG (UMD, reused by `scripts/make-icons.mjs`). Original design: no third-party character names or references anywhere.
-- `data/lines.json`: Bolo's lines. `data/news.json`: What's new for players (`#/news`, from the footer), in Bolo's voice; add an entry only when a player would notice. `validate.mjs` checks it.
+- `data/lines.json`: Bolo's lines (the pool `secret` is for 5 quick taps on Bolo). `data/news.json`: What's new for players (`#/news`, from the footer), in Bolo's voice; add an entry only when a player would notice. `validate.mjs` checks it.
 
 ## Rules
 - **ES is the source language.** CA and EN are translations. Every user-facing string has all 3.
 - Spoken lines are short (under about 12 words), with no emoji or symbols.
-- `npm test` must pass before every commit: the 3 engine and voice tests, `validate.mjs` and `scripts/test-browser.mjs` (Google Chrome through `playwright-core`; `npm install` once, dev tooling only, the app still has no build step). The scripts need only Node and Google Chrome.
+- `npm test` must pass before every commit: the kit check, the app.json check, the 3 engine and voice tests, `validate.mjs`, `scripts/test-browser.mjs` and `scripts/test-phone.mjs` (emulated iPhone and Android: touch only, landscape, install help, safe areas, standalone, updates, offline, larger text). Google Chrome through `playwright-core`; `npm install` once, dev tooling only, the app still has no build step. The scripts need only Node and Google Chrome. CI (`.github/workflows/test.yml`, the skeleton's) runs the same on every push. What only a real phone can confirm: `docs/PHONE-CHECK.md`.
+- **The kit's rules:** never edit `kit/`; sync it from the skeleton; every kit file the page loads goes in `SHELL` in `sw.js`; the storage prefix stays `padel-score` (the kit writes only `lang`, `newsSeen` and `backupAt` under it). A match on the scoreboard and names typed on the setup screen are **busy** (`Kit.update.start({ isBusy })`): no update reload, no secret, no party then.
+- Costumes: after a change to Bolo or to `app.json` `costume`, run `node kit/tools/costumes.mjs --out /tmp/costumes.png` and look at every season on every mood, light and dark.
 - Everything that needs a user gesture (speech, AudioContext, mic, wake lock) happens inside the Start tap.
 - The mic is paused while Bolo speaks (anti-echo). The recognition loop restarts itself.
 - The match in progress is saved after every point. A reload never loses it.
