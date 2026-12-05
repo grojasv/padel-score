@@ -74,14 +74,14 @@
   const UNIT = { padel: { es: 'sets', ca: 'sets', en: 'sets' }, pingpong: { es: 'juegos', ca: 'jocs', en: 'games' } };
   const VS = { es: 'contra', ca: 'contra', en: 'vs' };
   const span = (min) => { const h = Math.floor(min / 60), mm = min % 60; return h ? `${h} h${mm ? ` ${mm} min` : ''}` : `${min} min`; };
-  // app: app.json (Kit.app()), for the text that goes with the image: "¡Gana Ana · Bea!\nAna · Bea contra Carla · Dani: 6-4 · 6-3\n…".
+  // app: app.json (Kit.app()), for the text that goes with the image: "¡Gana Ana · Bea!\nAna · Bea contra Carla · Dani: 6-4, 6-3\n…".
   // The big score in the app's blue on a light card, in the ball's yellow on a dark one (the kit would make the navy grey).
   const dark = (theme) => (theme || document.documentElement.dataset.theme || (matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
   function shareSpec(d, app = {}, theme) {
     const K = window.Kit, sport = d.sport === 'pingpong' ? 'pingpong' : 'padel';
     const won = d.winner === 'red' || d.winner === 'blue';
     const a = d.winner === 'blue' ? 'blue' : 'red', b = a === 'red' ? 'blue' : 'red'; // the winner first, like a result is told
-    const value = d.cols.map((c) => `${c[a]}-${c[b]}`).join(' · ') || '0-0';
+    const value = d.cols.map((c) => `${c[a]}-${c[b]}`).join(', ') || '0-0'; // 6-4, 3-6, 10-7: a comma, so a wrapped score never ends a line on a lone dot
     const lines = [`${d[a]} ${K.t(VS)} ${d[b]}`, [K.t(SPORT[sport]), d.minutes ? span(d.minutes) : '', d.date].filter(Boolean).join(' · ')];
     const play = app.name && app.url ? K.t('shPlay', { name: app.name, url: app.url }) : '';
     return {

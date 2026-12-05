@@ -2,6 +2,11 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.17.1] - 2026-12-05
+### Fixed
+- **The share card's score:** the sets are written "6-4, 3-6, 10-7". With three sets the big score can take two lines, and the separating dot was left alone at the end of the first one.
+- Service worker cache `padel-score-0.17.1`.
+
 ## [0.17.0] - 2026-12-05
 ### Added
 - **Kit 1.3.0** (from 1.2.1), with the kit-update workflow (`.github/workflows/kit-update.yml`): the app now takes new kit versions by itself when its tests pass.
