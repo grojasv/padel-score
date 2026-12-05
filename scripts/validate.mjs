@@ -1,34 +1,85 @@
-// Checks data/lines.json and the version: node scripts/validate.mjs
-// Every key has ES, CA and EN pools, none empty, each line at most 12 words, with no emoji.
-import { readFileSync } from 'node:fs';
+// Checks the lines, the version and the shell: node scripts/validate.mjs
+// - data/lines.json: every key has ES, CA and EN pools of the same size, none empty, each line at most 12 words, with no emoji
+// - one version in app.js, the newest CHANGELOG.md entry and the service worker's cache name (padel-score-<VERSION>)
+// - every file in the service worker's SHELL exists, and every local file index.html loads is in SHELL
+// - index.html has the tags in the RV Labs conventions, icons/og.png is 1200 × 630, and the manifest is complete
+import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const lines = JSON.parse(readFileSync(join(root, 'data', 'lines.json'), 'utf8'));
+const read = (f) => readFileSync(join(root, f), 'utf8');
+const ID = 'padel-score';
+const errors = [];
+const err = (m) => errors.push(m);
+
+// ---------- spoken lines ----------
+const lines = JSON.parse(read('data/lines.json'));
 const KEYS = ['hello', 'start', 'game', 'set', 'setPoint', 'matchPoint', 'finish', 'draw', 'timeWarn', 'lastGame', 'paused', 'resumed', 'ppHello', 'ppGame', 'ppFinish', 'streak'];
 const LANGS = ['es', 'ca', 'en'];
-const errors = [];
-
-for (const k of KEYS) if (!lines[k]) errors.push(`missing key ${k}`);
+for (const k of KEYS) if (!lines[k]) err(`missing key ${k}`);
 for (const [k, pools] of Object.entries(lines)) {
-  if (!KEYS.includes(k)) errors.push(`unknown key ${k}`);
+  if (!KEYS.includes(k)) err(`unknown key ${k}`);
   for (const l of LANGS) {
     const pool = pools[l];
-    if (!Array.isArray(pool) || !pool.length) { errors.push(`${k}.${l} is empty`); continue; }
-    if (pool.length !== pools.es.length) errors.push(`${k}.${l} has ${pool.length} lines, es has ${pools.es.length}`);
+    if (!Array.isArray(pool) || !pool.length) { err(`${k}.${l} is empty`); continue; }
+    if (pool.length !== pools.es.length) err(`${k}.${l} has ${pool.length} lines, es has ${pools.es.length}`);
     for (const line of pool) {
-      if (line.split(/\s+/).length > 12) errors.push(`${k}.${l} too long: ${line}`);
-      if (/\p{Extended_Pictographic}/u.test(line)) errors.push(`${k}.${l} has an emoji: ${line}`);
+      if (line.split(/\s+/).length > 12) err(`${k}.${l} too long: ${line}`);
+      if (/\p{Extended_Pictographic}/u.test(line)) err(`${k}.${l} has an emoji: ${line}`);
     }
   }
 }
-// One version everywhere: app.js VERSION, the newest CHANGELOG entry and the service worker cache name.
-const version = readFileSync(join(root, 'app.js'), 'utf8').match(/const VERSION = '([^']+)'/)?.[1];
-const logTop = readFileSync(join(root, 'CHANGELOG.md'), 'utf8').match(/^## \[([^\]]+)\]/m)?.[1];
-const cache = readFileSync(join(root, 'sw.js'), 'utf8').match(/const CACHE = '([^']+)'/)?.[1];
-if (version !== logTop) errors.push(`app.js VERSION ${version} != CHANGELOG ${logTop}`);
-if (cache !== `padel-score-${version}`) errors.push(`sw.js CACHE ${cache} != padel-score-${version}`);
 
-if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
-console.log(`lines.json ok (${Object.keys(lines).length} keys), version ${version} matches CHANGELOG and sw.js`);
+// ---------- one version: app.js VERSION, the newest CHANGELOG entry and the service worker cache name ----------
+const app = read('app.js'), sw = read('sw.js'), html = read('index.html');
+const version = app.match(/const VERSION = '([^']+)'/)?.[1];
+const logTop = read('CHANGELOG.md').match(/^## \[([^\]]+)\]/m)?.[1];
+const cache = sw.match(/const CACHE = '([^']+)'/)?.[1];
+if (version !== logTop) err(`app.js VERSION ${version} != CHANGELOG ${logTop}`);
+if (cache !== `${ID}-${version}`) err(`sw.js CACHE ${cache} != ${ID}-${version}`);
+
+// ---------- the service worker's file list ----------
+const shell = JSON.parse(`[${sw.match(/const SHELL = \[([\s\S]*?)\];/)?.[1].replace(/'/g, '"') || ''}]`);
+if (!shell.length) err('sw.js: no SHELL list');
+for (const f of shell) if (f !== './' && !existsSync(join(root, f))) err(`sw.js SHELL: ${f} does not exist`);
+const loaded = [...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)].map((m) => m[1]).filter((u) => !/^https?:/.test(u));
+for (const f of loaded) if (!shell.includes(f)) err(`index.html loads ${f}, which is not in sw.js SHELL`);
+if (!shell.includes('data/lines.json')) err('data/lines.json is not in sw.js SHELL');
+
+// ---------- index.html: browser-facing conventions ----------
+const tag = (re, what) => { const m = html.match(re); if (!m) err(`index.html: no ${what}`); return m?.[1]; };
+if (/(?:src|href)="\//.test(html)) err('index.html: an absolute path (/…): use relative paths, the app lives under /padel-score/');
+tag(/<html lang="(es|ca|en)"/, '<html lang> set to the default language');
+tag(/name="viewport" content="[^"]*viewport-fit=cover/, 'viewport with viewport-fit=cover (safe areas)');
+const title = tag(/<title>([^<]+)<\/title>/, '<title>');
+tag(/<meta name="description" content="([^"]{20,})">/, 'meta description (one sentence)');
+tag(/<meta name="theme-color" content="(#\w+)" media="\(prefers-color-scheme: light\)">/, 'light theme-color');
+tag(/<meta name="theme-color" content="(#\w+)" media="\(prefers-color-scheme: dark\)">/, 'dark theme-color');
+tag(/<link rel="icon" href="(icons\/icon\.svg)" type="image\/svg\+xml">/, 'SVG favicon icons/icon.svg');
+tag(/<link rel="icon" href="(icons\/[\w-]+\.png)" type="image\/png"/, 'PNG favicon fallback');
+tag(/<link rel="apple-touch-icon" href="([^"]+)">/, 'apple-touch-icon');
+tag(/<link rel="manifest" href="(manifest\.webmanifest)">/, 'manifest link');
+const ogUrl = tag(/<meta property="og:url" content="(https:\/\/[^"]+\/)">/, 'og:url');
+if (ogUrl && ogUrl !== `https://grojasv.github.io/${ID}/`) err(`index.html: og:url ${ogUrl} != https://grojasv.github.io/${ID}/`);
+tag(/<meta property="og:type" content="(website)">/, 'og:type website');
+if (tag(/<meta property="og:title" content="([^"]+)">/, 'og:title') !== title) err('index.html: og:title must match <title>');
+tag(/<meta property="og:description" content="([^"]+)">/, 'og:description');
+const ogImage = tag(/<meta property="og:image" content="([^"]+)">/, 'og:image');
+if (ogImage && !ogImage.startsWith(`${ogUrl}icons/og.png`)) err(`index.html: og:image must be ${ogUrl}icons/og.png (absolute)`);
+tag(/<meta property="og:image:width" content="(1200)">/, 'og:image:width 1200');
+tag(/<meta property="og:image:height" content="(630)">/, 'og:image:height 630');
+tag(/<meta name="twitter:card" content="(summary_large_image)">/, 'twitter:card summary_large_image');
+const png = (f) => { const b = readFileSync(join(root, f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+if (!existsSync(join(root, 'icons/og.png'))) err('icons/og.png is missing');
+else if (png('icons/og.png').join('x') !== '1200x630') err(`icons/og.png is ${png('icons/og.png').join('x')}, not 1200x630`);
+
+// ---------- manifest ----------
+const manifest = JSON.parse(read('manifest.webmanifest'));
+for (const k of ['name', 'short_name', 'description', 'start_url', 'scope', 'display', 'background_color', 'theme_color']) if (!manifest[k]) err(`manifest: no ${k}`);
+if (manifest.start_url !== './' || manifest.scope !== './') err('manifest: start_url and scope must be "./"');
+for (const i of manifest.icons || []) if (!existsSync(join(root, i.src))) err(`manifest: ${i.src} does not exist`);
+if (!(manifest.icons || []).some((i) => i.purpose === 'maskable')) err('manifest: no maskable icon');
+
+if (errors.length) { console.error(errors.join('\n')); console.error(`\n${errors.length} problem(s)`); process.exit(1); }
+console.log(`validate: ok (version ${version} in app.js, CHANGELOG and sw.js; ${Object.keys(lines).length} line pools; ${shell.length} shell files)`);
