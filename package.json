@@ -3,7 +3,7 @@
   "private": true,
   "description": "Dev tooling only: the app itself has no build step and no dependencies.",
   "scripts": {
-    "test": "node scripts/test-scoring.mjs && node scripts/test-pingpong.mjs && node scripts/test-voice.mjs && node scripts/validate.mjs && node scripts/test-browser.mjs"
+    "test": "node kit/tools/check.mjs && node kit/tools/app-json.mjs && node scripts/test-scoring.mjs && node scripts/test-pingpong.mjs && node scripts/test-voice.mjs && node scripts/validate.mjs && node scripts/test-browser.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.58.2"

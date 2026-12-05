@@ -1,0 +1,15 @@
+{
+  "id": "padel-score",
+  "name": "Padel Score",
+  "mascot": "Bolo",
+  "pitch": "Bolo keeps your padel score and calls every point out loud.",
+  "description": "Bolo te lleva el marcador de pádel y tenis: canta los puntos y escucha «rojo» o «verde».",
+  "langs": ["es", "ca", "en"],
+  "lang": "es",
+  "colors": { "light": "#eaf2ff", "dark": "#0d1a33", "theme": "#0d1a33", "background": "#0d1a33", "og": "#1f5fbf" },
+  "url": "https://grojasv.github.io/padel-score/",
+  "repo": "https://github.com/grojasv/padel-score",
+  "prefix": "padel-score",
+  "birthday": "11-06",
+  "shelf": { "blurb": "Bolo keeps the score of your padel match and calls every point out loud.", "color": "#1f5fbf", "wide": [false, true] }
+}
