@@ -212,9 +212,24 @@ for (const [width, height] of [[320, 568], [390, 844]]) for (const dark of [fals
 // ---------- intro: a tap skips it, a reload does not replay it, ?intro forces it, reduce motion turns it off ----------
 await test('intro: skip, no replay, ?intro, reduced motion; RV Labs link in the footer', { width: 390, height: 844 }, async (page) => {
   const playing = () => page.evaluate(() => document.documentElement.classList.contains('intro'));
+  // Every frame until the intro starts: the header and the hub must stay hidden (no flash before the intro).
+  await page.addInitScript(() => {
+    const frames = window.__frames = [];
+    const look = () => {
+      const root = document.documentElement, top = document.querySelector('.top');
+      frames.push({ intro: root.classList.contains('intro'), wait: root.classList.contains('intro-wait'), parsed: !!top, shown: !!top && getComputedStyle(top).visibility !== 'hidden' });
+      if (!root.classList.contains('intro') && frames.length < 300) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
   await page.goto(URL_);
   await page.locator('.hero').waitFor();
   assert.ok(await playing(), 'the intro plays when the app opens');
+  const frames = await page.evaluate(() => window.__frames);
+  const early = frames.filter((f) => !f.intro);
+  assert.ok(early.some((f) => f.parsed && f.wait), `the app was drawn and hidden while it waited for the intro (${JSON.stringify(frames.slice(0, 3))})`);
+  assert.deepEqual(early.filter((f) => f.shown), [], 'no frame shows the header before the intro starts');
+  assert.ok(frames.at(-1).intro, 'the intro started');
   await page.mouse.click(8, 830); // an empty corner
   assert.ok(!(await playing()), 'a tap skips the intro');
   await page.reload();
@@ -233,6 +248,23 @@ await test('intro: skip, no replay, ?intro, reduced motion; RV Labs link in the 
   await page.goto(`${URL_}?intro#/`);
   await page.locator('.hero').waitFor();
   assert.ok(!(await playing()), 'no intro with reduced motion, even with ?intro');
+});
+
+await test('intro: the app shows after 3.5 s even if Bolo\'s lines never come; never on a deep link', { width: 390, height: 844 }, async (page) => {
+  let release;
+  const held = new Promise((r) => { release = r; });
+  await page.route('**/data/lines.json', async (route) => { await held; await route.continue(); });
+  await page.goto(URL_);
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.top').evaluate((e) => getComputedStyle(e).visibility), 'hidden', 'hidden while it waits for the intro');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.top')).visibility === 'visible', null, { timeout: 3500 });
+  release();
+  await page.locator('.hero').waitFor();
+  assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('intro'))), 'too late for the intro: the hub just shows');
+  await page.evaluate(() => sessionStorage.clear()); // a new app open
+  await page.goto(`${URL_}?open=2#/settings`); // a real page load, straight into Ajustes
+  await page.locator('#settingsForm').waitFor();
+  assert.ok(!(await page.evaluate(() => /intro/.test(document.documentElement.className))), 'no intro on a deep link');
 });
 
 // ---------- the language switch, and the setup and settings screens, portrait ----------
