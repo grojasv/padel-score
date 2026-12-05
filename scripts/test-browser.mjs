@@ -45,6 +45,7 @@ const SETUP = { mode: 'singles', deuce: 'advantage', muted: true, voiceInput: tr
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 let passed = 0, failed = 0;
 async function test(name, { width, height, dark = false, setup = {}, sw = false }, fn) {
+  if (process.env.ONLY && !name.includes(process.env.ONLY)) return; // ONLY=backup node scripts/test-browser.mjs: just those
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', locale: 'es-ES', hasTouch: true, permissions: ['microphone'], serviceWorkers: sw ? 'allow' : 'block' });
   const page = await ctx.newPage();
   const errors = [];
@@ -344,6 +345,119 @@ for (const [width, height] of [[320, 568], [390, 844]]) {
     await fits(page, ['.back', '.btn', 'fieldset', 'label'], 'settings in English', { scrolls: true });
   });
 }
+
+// ---------- the kit's extras: backup, costumes, secrets ----------
+// A player with real data: settings with names, three matches in the history, a match in progress, Catalan, news seen.
+const PLAYER = {
+  'padel-score.setup': JSON.stringify({ ...SETUP, names: { red: ['Ana', 'Luis'], blue: ['Marta', 'Pau'] }, swapSides: true }),
+  'padel-score.log': JSON.stringify([1, 2, 3].map((d) => ({ at: Date.UTC(2026, 10, d, 18), setup: { ...SETUP, mode: 'doubles' }, sets: [{ red: 6, blue: 4 }, { red: 6, blue: 3 }], games: { red: 0, blue: 0 }, winner: 'red', endedBy: 'score', minutes: 60 + d, heard: [] }))),
+  'padel-score.current': JSON.stringify({ setup: { ...SETUP, mode: 'doubles' }, state: null, stack: [], startedAt: Date.UTC(2026, 11, 5, 18), pausedMs: 0, pausedAt: null, warned: [] }),
+  'padel-score.lang': '"ca"',
+  'padel-score.newsSeen': '6',
+  'padel-score.lastVersion': 'old-plain-string', // a value saved as a plain string must come back byte for byte
+};
+await test('backup: export, wipe, import: everything is back; another app\'s file is refused', { width: 390, height: 844, setup: null }, async (page) => {
+  await page.goto(URL_);
+  await page.locator('.hero').waitFor();
+  // A real match in progress, from the engine, so the import shows «a match in progress».
+  const data = { ...PLAYER };
+  data['padel-score.current'] = await page.evaluate((c) => { const m = JSON.parse(c); m.state = Match.engine(m.setup).init(m.setup); return JSON.stringify(m); }, PLAYER['padel-score.current']);
+  await page.evaluate((d) => { localStorage.clear(); for (const [k, v] of Object.entries(d)) localStorage.setItem(k, v); }, data);
+  await page.goto(`${URL_}#/settings`);
+  await page.reload();
+  await page.locator('#backupBox .kit-bk-export').waitFor();
+  assert.match(await page.locator('.data-card h2').innerText(), /Les teves dades/i, 'the data card follows the language (Catalan)');
+  const saving = page.waitForEvent('download');
+  await page.locator('#backupBox .kit-bk-export').click();
+  const file = await saving;
+  assert.match(file.suggestedFilename(), /^padel-score-\d{4}-\d{2}-\d{2}\.json$/);
+  const backup = JSON.parse(await readFile(await file.path(), 'utf8'));
+  assert.equal(backup.app, 'padel-score');
+  assert.equal(backup.prefix, 'padel-score');
+  assert.deepEqual(Object.keys({ ...backup.data, ...backup.raw }).sort(), ['current', 'lang', 'lastVersion', 'log', 'newsSeen', 'setup']);
+  assert.equal(backup.data.log.length, 3);
+  assert.match(await page.locator('#backupBox .kit-bk-last').innerText(), /Última còpia/, 'the last copy date shows');
+
+  // Wipe the phone, as a new phone would be, then import the file.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(`${URL_}#/settings`);
+  await page.reload();
+  await page.locator('#backupBox input[type=file]').setInputFiles(await file.path());
+  const facts = await page.locator('.kit-bk-facts').innerText();
+  assert.match(facts, /3 partidos en el historial/);
+  assert.match(facts, /Un partido a medias/);
+  assert.match(facts, /Tus ajustes y nombres/);
+  const reloaded = page.waitForEvent('load');
+  await page.locator('.kit-bk-yes').click();
+  await reloaded;
+  const now = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('padel-score.') && k !== 'padel-score.backupAt').map((k) => [k, localStorage.getItem(k)])));
+  assert.deepEqual(now, data, 'every key is back, byte for byte');
+  await page.goto(URL_);
+  await page.locator('#continueBtn').waitFor();
+  assert.match(await page.locator('#continueBtn').innerText(), /Continua el partit/, 'the match in progress can be continued');
+  assert.equal(await page.locator('.history li').count(), 3, 'the history is back');
+  assert.match(await page.locator('a[href="#/setup"]').first().innerText(), /Partit nou/, 'the language is back');
+
+  // Another app's copy is refused and changes nothing.
+  const other = join(dirname(await file.path()), 'other.json');
+  await (await import('node:fs/promises')).writeFile(other, JSON.stringify({ ...backup, app: 'gym-coach', data: { log: [] } }));
+  await page.goto(`${URL_}#/settings`);
+  await page.locator('#backupBox input[type=file]').setInputFiles(other);
+  assert.match(await page.locator('#backupBox .kit-bk-msg').innerText(), /gym-coach/);
+  assert.equal(await page.locator('.kit-bk-yes').count(), 0, 'no confirmation for another app\'s file');
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('padel-score.log'))).length, 3);
+});
+
+await test('costumes: the season\'s hat on every Bolo (hub, scoreboard), sunglasses in summer, none with ?season=none', { width: 844, height: 390 }, async (page) => {
+  await page.goto(`${URL_}?season=christmas#/`);
+  await page.locator('#heroBolo .kit-costume-christmas').waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.season), 'christmas');
+  await page.locator('#heroBolo').click(); // Bolo is drawn again (cheer): he is dressed again
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('#heroBolo .kit-costume').count(), 1, 'dressed again after a redraw, once');
+  await page.goto(`${URL_}?season=christmas#/setup`);
+  await page.locator('#setupForm button[type=submit]').click();
+  await page.locator('.board').waitFor();
+  await page.waitForTimeout(TAP_MS);
+  await tap(page, 'red');
+  assert.equal(await page.locator('.centre .bolo-wrap .kit-costume-christmas').count(), 1, 'Bolo on the scoreboard wears it, after every point');
+  await fits(page, BOARD, 'board with the Santa hat');
+  await page.goto(`${URL_}?season=summer#/`);
+  await page.locator('#heroBolo .kit-costume-summer').waitFor();
+  await page.goto(`${URL_}?season=none#/`);
+  await page.locator('#heroBolo svg').waitFor();
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('.kit-costume').count(), 0, 'no costume with ?season=none');
+});
+
+await test('secrets: 5 taps on Bolo, the party (Konami, long press), never during a match', { width: 390, height: 844 }, async (page) => {
+  const pool = JSON.parse(await readFile(join(root, 'data/lines.json'), 'utf8')).secret;
+  await page.goto(URL_);
+  await page.locator('.hero').waitFor();
+  await page.waitForFunction(() => !document.documentElement.classList.contains('intro'), null, { timeout: 3000 });
+  const bolo = await page.locator('#heroBolo').boundingBox();
+  const poke = () => page.mouse.click(bolo.x + bolo.width / 2, bolo.y + bolo.height * 0.6); // quick taps, as a finger does
+  for (let i = 0; i < 4; i++) await poke();
+  assert.ok(!pool.es.includes(await page.locator('.hero .bubble').innerText()), '4 taps: only Bolo\'s usual lines');
+  assert.ok(await page.locator('#heroBolo.bounce').count(), 'each tap still makes him jump');
+  await poke();
+  await page.waitForFunction((p) => p.includes(document.querySelector('.hero .bubble').textContent), pool.es, { timeout: 1000 });
+  for (const k of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(k);
+  await page.locator('.kit-party img').first().waitFor({ timeout: 1000 });
+  assert.equal(await page.locator('.kit-party').evaluate((e) => getComputedStyle(e).pointerEvents), 'none', 'the party never takes a tap');
+  await page.locator('.kit-party').waitFor({ state: 'detached', timeout: 8000 });
+  const ver = await page.locator('.kit-ver-name').boundingBox(); // a long press on the version, as a finger does
+  await page.mouse.move(ver.x + 10, ver.y + 5); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up();
+  await page.locator('.kit-party').waitFor({ timeout: 1000 });
+  await page.locator('.kit-party').waitFor({ state: 'detached', timeout: 8000 });
+
+  // During a match nothing fires: the scoreboard is busy.
+  await start(page);
+  for (const k of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(k);
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.kit-party').count(), 0, 'no party during a match');
+  assert.equal(await page.evaluate(() => Kit.secrets.party()), false, 'not even by code');
+});
 
 // ---------- updates and offline, with a real service worker ----------
 // The page opens with no worker (a first install), so the first takeover must not reload it, but every later release

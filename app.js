@@ -96,6 +96,11 @@
     news: { es: 'Novedades', ca: 'Novetats', en: 'What’s new' },
     newsHello: { es: '¡Mira lo que he aprendido últimamente!', ca: 'Mira què he après últimament!', en: 'Look what I’ve learned lately!' },
     changelog: { es: 'Registro técnico de cambios', ca: 'Registre tècnic de canvis', en: 'Technical changelog' },
+    data: { es: 'Tus datos', ca: 'Les teves dades', en: 'Your data' },
+    bkMatches: { es: '{n} partidos en el historial', ca: '{n} partits a l’historial', en: '{n} matches in the history' },
+    bkOne: { es: '1 partido en el historial', ca: '1 partit a l’historial', en: '1 match in the history' },
+    bkCurrent: { es: 'Un partido a medias', ca: 'Un partit a mitges', en: 'A match in progress' },
+    bkSettings: { es: 'Tus ajustes y nombres', ca: 'Els teus ajustos i noms', en: 'Your settings and names' },
   };
 
   const DEFAULT_SETUP = {
@@ -233,7 +238,8 @@
     $('heroBolo').addEventListener('click', (e) => {
       const m = e.currentTarget;
       m.classList.remove('bounce'); void m.offsetWidth; m.classList.add('bounce');
-      m.innerHTML = Bolo.svg('cheer');
+      // Drawn on the next frame: the tapped SVG must stay in the page while the tap goes on up to the kit's secrets listener.
+      requestAnimationFrame(() => { if (m.isConnected) m.innerHTML = Bolo.svg('cheer'); });
       clearTimeout(heroTimer);
       heroTimer = setTimeout(() => { if (m.isConnected) m.innerHTML = Bolo.svg('happy'); }, 900);
       if (pool?.length > 1) {
@@ -371,7 +377,9 @@
           <p class="help">${esc(t(TEXT.remoteHelp))}</p></fieldset>
         <p class="saved" id="savedNote" aria-live="polite"></p>
         <a class="btn go big" href="#/setup">🎾 ${esc(t(TEXT.newMatch))}</a>
-      </form>`;
+      </form>
+      <section class="card setup data-card"><h2>💾 ${esc(t(TEXT.data))}</h2><div id="backupBox"></div></section>`;
+    Kit.backup.section($('backupBox')); // export and import (the kit), outside the form so a file never counts as a setting
     const form = $('settingsForm');
     form.addEventListener('change', () => {
       const f = new FormData(form);
@@ -529,6 +537,43 @@
   // It waits until you leave that screen (route() calls Kit.update.apply()).
   let setupDirty = false;
   Kit.update.start({ isBusy: () => !!match || setupDirty });
+
+  // ---------- the kit's extras: what Bolo says, backup, costumes, secrets ----------
+  // Bolo says a kit line in his bubble on the hub, else in a short toast.
+  Kit.config({ say: (text) => { const b = view.querySelector('.hero .bubble'); if (b) b.textContent = text; else Kit.toast(text); } });
+  // Backup (Ajustes → Tus datos): every padel-score.* key: settings and names, the history, a match in progress, the language.
+  Kit.backup.start({
+    more: false,
+    describe: (d) => [
+      Array.isArray(d.log) && d.log.length ? (d.log.length === 1 ? t(TEXT.bkOne) : t(TEXT.bkMatches).replace('{n}', d.log.length)) : '',
+      d.current?.state && !d.current.state.finished ? t(TEXT.bkCurrent) : '',
+      d.setup ? t(TEXT.bkSettings) : '',
+    ],
+  });
+  // Costumes by the date (app.json costume): every Bolo on screen, the scoreboard too, and every one drawn later.
+  Kit.season.start();
+  // Secrets: 5 quick taps on Bolo on the hub (a line from the pool «secret»), and the party: the Konami code or a long
+  // press on the version in the footer. Never during a match or with names typed (Kit.update.isBusy).
+  const secretPool = () => lines.secret?.[lang] || lines.secret?.es || [];
+  let lastSecret = -1;
+  Kit.secrets.start({
+    mascot: '#heroBolo',
+    line: () => {
+      const pool = secretPool();
+      if (!pool.length) return '';
+      let i = Math.floor(Math.random() * pool.length);
+      if (pool.length > 1 && i === lastSecret) i = (i + 1) % pool.length;
+      lastSecret = i;
+      return pool[i];
+    },
+    // What rains: Bolo cheering, dressed for the season like the Bolo on screen.
+    art: () => {
+      const box = document.createElement('div');
+      box.innerHTML = Bolo.svg('cheer');
+      Kit.season.dress(box.firstElementChild);
+      return box.innerHTML;
+    },
+  });
 
   const getJSON = (file, fallback) => fetch(file, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : fallback)).catch(() => fallback);
   Promise.all([getJSON('data/lines.json', {}), getJSON('data/news.json', [])]).then(([l, n]) => {

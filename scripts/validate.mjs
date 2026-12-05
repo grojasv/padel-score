@@ -16,7 +16,7 @@ const err = (m) => errors.push(m);
 
 // ---------- spoken lines ----------
 const lines = JSON.parse(read('data/lines.json'));
-const KEYS = ['hello', 'start', 'game', 'set', 'setPoint', 'matchPoint', 'finish', 'draw', 'timeWarn', 'lastGame', 'paused', 'resumed', 'ppHello', 'ppGame', 'ppFinish', 'streak'];
+const KEYS = ['hello', 'start', 'game', 'set', 'setPoint', 'matchPoint', 'finish', 'draw', 'timeWarn', 'lastGame', 'paused', 'resumed', 'ppHello', 'ppGame', 'ppFinish', 'streak', 'secret'];
 const LANGS = ['es', 'ca', 'en'];
 for (const k of KEYS) if (!lines[k]) err(`missing key ${k}`);
 for (const [k, pools] of Object.entries(lines)) {
