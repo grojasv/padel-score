@@ -566,3 +566,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 
 /* The voice picker in Ajustes → Voz (drawn by kit/speech.js) */
 .voice-pick .kit-sp-hint { color: var(--muted); font-size: 13px; line-height: 1.35; }
+
+/* The share card's preview (kit/share.js). On a phone held sideways (640×360) the kit's preview at 52 % of the height
+   pushes Save below the screen with this app's taller buttons: a smaller preview keeps Save in view. */
+@media (max-height: 480px) { .kit-share .kit-sh-img { max-height: calc(100dvh - 240px); } }

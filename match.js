@@ -87,7 +87,14 @@
   const POWER_MS = 850;
 
   // ---------- sound (Web Audio beeps play even when the voice is muted) ----------
+  // One AudioContext for the app's beeps and the kit's sounds (kit/sound.js: Bolo's jingle, the win, success, notice).
+  // The beeps confirm every point; the kit's sounds mark the moments (Bolo tapped, a set, the match) and follow the mute.
   let audio = null;
+  function audioCtx() {
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch { audio = null; }
+    return audio;
+  }
+  const Sound = window.Kit?.sound || null;
   function tone(freq, ms, delay = 0, vol = 0.22) {
     if (!audio) return;
     const t0 = audio.currentTime + delay / 1000;
@@ -191,10 +198,7 @@
   function unlock({ mic = false, remote = false } = {}) {
     if (mic) askMic();
     if (remote) startRemoteAudio();
-    try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      audio.resume?.();
-    } catch { audio = null; }
+    try { audioCtx()?.resume?.(); } catch { /* not allowed now */ }
     keepAwake(); // the voice unlocks itself on this same tap (kit/speech.js listens for the first pointerdown)
     unlocked = true;
   }
@@ -290,7 +294,7 @@
     // ---------- speaking (the mic is held while Bolo talks) ----------
     // Each call gets an id: cancel() fires the old utterance's onend later, and that stale end must not reopen
     // the mic while the new call is playing. Commands heard while Bolo talks (or just after) are dropped.
-    let speakId = 0, quietUntil = 0;
+    let speakId = 0, quietUntil = 0, leadTimer = null;
     const QUIET_MS = 700;
     function speak(text) {
       if (!text) return;
@@ -298,8 +302,8 @@
       bubble(text);
       if (!Speech || m.setup.muted) return;
       const id = ++speakId;
-      clearTimeout(speakTimer);
-      listener?.pause();
+      clearTimeout(speakTimer); clearTimeout(leadTimer);
+      listener?.pause(); // from now: the mic is held during the jingle too, so it never hears it as a command
       const done = () => {
         if (id !== speakId) return; // a newer call is playing
         clearTimeout(speakTimer);
@@ -309,10 +313,17 @@
         if (!closed && !m.pausedAt) setTimeout(() => { if (!closed && !m.pausedAt && !talking) listener?.resume(); }, QUIET_MS);
       };
       setTalking(true);
-      // onEnd comes once, however the line ended (also when the next line cuts it: then the id is stale and done() ignores it).
-      // A safety net in case a phone never reports the end: give up waiting at three times an estimate.
-      speakTimer = setTimeout(done, (text.split(/\s+/).length * 420 + 900) * 3);
-      Speech.say(text, { lang: getLang(), onEnd: done }).then((how) => { if (how === 'none') done(); }, done);
+      const go = () => {
+        if (id !== speakId || closed) return;
+        if (m.setup.muted) { done(); return; } // muted while waiting for the jingle
+        // onEnd comes once, however the line ended (also when the next line cuts it: then the id is stale and done() ignores it).
+        // A safety net in case a phone never reports the end: give up waiting at three times an estimate.
+        speakTimer = setTimeout(done, (text.split(/\s+/).length * 420 + 900) * 3);
+        Speech.say(text, { lang: getLang(), onEnd: done }).then((how) => { if (how === 'none') done(); }, done);
+      };
+      // A kit sound still playing (Bolo's jingle, the win): the line comes after it, never over it.
+      const wait = Sound?.left() || 0;
+      if (wait) leadTimer = setTimeout(go, wait); else go();
     }
     let talking = false;
     const quiet = () => !!Speech && !m.setup.muted && (talking || Date.now() < quietUntil);
@@ -380,8 +391,16 @@
       m.state = r.state;
       markFinished();
       save();
-      if (how === 'voice') heardSound(team); else confirmSound(team);
       const ev = (e) => r.events.includes(e);
+      // A set (a game in ping pong) or the match: the kit's sound in Bolo's timbre instead of the point's beep, and the
+      // call waits for it (speak). A line still being said is cut first, so the fanfare is not skipped. Muted: the beep.
+      const moment = ev('match') ? (m.state.winner === 'draw' ? 'notice' : 'win') : ev('set') || (pp && ev('game')) ? 'success' : null;
+      let sang = 0;
+      if (moment && Sound && !m.setup.muted) {
+        if (Speech?.talking) Speech.stop();
+        sang = Sound.play(moment, { vibrate: false }); // the vibration is the app's own pattern, just below
+      }
+      if (!sang) { if (how === 'voice') heardSound(team); else confirmSound(team); }
       pulse = { team, until: Date.now() + 450 };
       Fx?.buzz(ev('match') ? [80, 60, 80, 60, 220] : ev('set') ? [60, 50, 60, 50, 120] : ev('game') ? [40, 60, 40] : 25);
       if (ev('match')) { if (m.state.winner !== 'draw') Fx?.confetti(m.state.winner, 140); } else if (ev('set')) Fx?.confetti(team, 70); else if (ev('game')) Fx?.confetti(team, 28);
@@ -827,7 +846,7 @@
       shown = { red: { pts: String(d.red), games: g('red') }, blue: { pts: String(d.blue), games: g('blue') } };
       rollDir = 'up';
     }
-    // The finished match as the data of the share card (fx.js).
+    // The finished match as the data of the share card (Fx.shareMatch).
     function cardData() {
       const s = m.state;
       const cols = s.sets.map((x) => (x.kind === 'stb' ? { red: x.tb.red, blue: x.tb.blue } : { red: x.red, blue: x.blue }));
@@ -837,7 +856,7 @@
         sport: pp ? 'pingpong' : 'padel', winner: s.winner, cols, red: teamLabel('red'), blue: teamLabel('blue'),
         title: s.winner === 'draw' ? t(TEXT.draw) : t(TEXT.winner).replace('{t}', teamLabel(s.winner)),
         date: new Date(m.startedAt).toLocaleDateString(VOICE_LANG[getLang()], { day: 'numeric', month: 'short', year: 'numeric' }),
-        meta: `${Math.max(1, Math.round(elapsed() / 60000))} min`,
+        minutes: Math.max(1, Math.round(elapsed() / 60000)),
       };
     }
 
@@ -877,7 +896,7 @@
       // ignore clicks in the first moment so it does not close itself.
       else if (act === 'close-summary') { if (summary && Date.now() - summary.at > 800) hideSummary(); }
       else if (act === 'more-time') playOn(Number(b.dataset.min));
-      else if (act === 'share') Fx?.share(cardData());
+      else if (act === 'share') Fx?.shareMatch(cardData());
       else if (act === 'heard') { showHeard = true; render(); }
       else if (act === 'close-heard') { showHeard = false; render(); }
       else if (act === 'copy-heard') copyHeard(b, m);
@@ -888,11 +907,16 @@
         remember(); m.state = Scoring.stop(m.state); markFinished(); editing = false; save();
         listener?.stop(); listener = null; render(); speak(Scoring.call(m.state, ['match'], getLang()));
       }
-      else if (act === 'mute') { m.setup.muted = !m.setup.muted; if (m.setup.muted) Speech?.stop(); save(); render(); }
+      else if (act === 'mute') { m.setup.muted = !m.setup.muted; if (m.setup.muted) { Speech?.stop(); Sound?.stop(); } save(); render(); }
       else if (act === 'pause') pause();
       else if (act === 'resume') resume();
       else if (act === 'mic') toggleMic(b.classList.contains('m-micblocked'));
-      else if (act === 'bolo') { const w = el.querySelector('.bolo-wrap'); w.classList.remove('bounce'); void w.offsetWidth; w.classList.add('bounce'); speak(fullScore()); }
+      else if (act === 'bolo') { // his jingle, then the score
+        const w = el.querySelector('.bolo-wrap'); w.classList.remove('bounce'); void w.offsetWidth; w.classList.add('bounce');
+        if (!m.setup.muted && Speech?.talking) Speech.stop();
+        Sound?.play('jingle');
+        speak(fullScore());
+      }
       else if (act === 'exit') { if (confirm(t(TEXT.exitAsk))) { close(); opts.onExit?.(); } }
       else if (act === 'save') { const done = m; close(); opts.onFinish?.(done); }
     }
@@ -914,7 +938,7 @@
       closed = true;
       clearPowerUp();
       clearInterval(tick);
-      clearTimeout(speakTimer); clearTimeout(moodTimer); clearTimeout(flashTimer); clearTimeout(summaryTimer);
+      clearTimeout(speakTimer); clearTimeout(leadTimer); clearTimeout(moodTimer); clearTimeout(flashTimer); clearTimeout(summaryTimer);
       listener?.stop(); listener = null;
       Speech?.stop();
       if (m.setup.remote) remoteOff();
@@ -934,8 +958,8 @@
       // A match just started from the Start tap: draw the court and send the ball to the server's half.
       if (!m.stack.length && Date.now() - m.startedAt < 4000) setTimeout(() => { if (!closed) Fx?.courtIntro(el, Scoring.server(m.state).team, pp ? 'pp' : ''); }, 60);
     }
-    return { close, rerender: () => { listener?.setLang(getLang()); render(); } };
+    return { close, rerender: () => { listener?.setLang(getLang()); render(); }, get muted() { return !!m.setup.muted; } };
   }
 
-  window.Match = { open, unlock, engine, TEXT, heardHtml, copyHeard, voiceStats };
+  window.Match = { open, unlock, engine, TEXT, heardHtml, copyHeard, voiceStats, audio: audioCtx };
 })();

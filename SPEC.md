@@ -20,7 +20,7 @@ Decisions taken with Guille on 2026-11-06 in the planning session. The shell is 
 - `manifest.webmanifest`: `orientation: "any"` (the hub is portrait, the scoreboard is landscape). Orientation lock only works in fullscreen, so the scoreboard shows a "turn your phone" hint in portrait and still works there with a stacked layout as fallback.
 
 ### On the RV Labs kit (since 0.15.0)
-- The shared parts come from the kit in `kit/` (a checked copy from `grojasv/rvlabs-skeleton`, never edited here): the language switch (`Kit.i18n`), the footer and the install button with the iPhone or browser-menu help (`Kit.footer`, `Kit.install`), What's new and the changelog (`Kit.news`; the page around the list, with Bolo, stays the app's), updates (`Kit.update`), the intro's decision in `<head>` (`kit/intro.js`; Bolo's drop-in on the hub itself stays the app's), backup, costumes and secrets.
+- The shared parts come from the kit in `kit/` (a checked copy from `grojasv/rvlabs-skeleton`, never edited here): the language switch (`Kit.i18n`), the footer and the install button with the iPhone or browser-menu help (`Kit.footer`, `Kit.install`), What's new and the changelog (`Kit.news`; the page around the list, with Bolo, stays the app's), updates (`Kit.update`), the intro's decision in `<head>` (`kit/intro.js`; Bolo's drop-in on the hub itself stays the app's), backup, costumes and secrets; since 0.17.0 Bolo's jingle and the moments' sounds (`Kit.sound`, kit 1.3) and the match result as a share card (`Kit.share`).
 - `app.json` says what the app is, and the head tags, the README header and the manifest are written from it.
 - **Busy:** a match on the scoreboard, or names typed on the setup screen and not started. While busy there is no update reload, no secret and no party.
 - **Backup** (Ajustes → Tus datos): «Exportar mis datos» saves every `padel-score.*` key to `padel-score-YYYY-MM-DD.json` (the share sheet on a phone, a download elsewhere); «Importar» checks the file is a Padel Score copy, says what it holds (matches in the history, a match in progress, settings), asks, replaces and reloads.
@@ -34,7 +34,7 @@ Decisions taken with Guille on 2026-11-06 in the planning session. The shell is 
 - `match.js`: the scoreboard screen. Taps, undo stack, edit panel, clock, voice out, wake lock.
 - `voice.js`: speech recognition loop and command matching.
 - `mascot.js`: Bolo as SVG (`Bolo.svg(mood)`, `Bolo.head()`), UMD.
-- `fx.js`: effects that never block a tap (`pointer-events: none`): `Fx.buzz`, `Fx.confetti(team, n)`, `Fx.courtIntro` at match start, `Fx.card` / `Fx.share` (the 1080×1080 result image). All motion is off under `prefers-reduced-motion`.
+- `fx.js`: effects that never block a tap (`pointer-events: none`): `Fx.buzz`, `Fx.confetti(team, n)`, `Fx.courtIntro` at match start, `Fx.shareSpec` / `Fx.shareMatch` (the match result as the kit's share card, 1080×1350, opened in the kit's preview sheet). All motion is off under `prefers-reduced-motion`.
 - `data/lines.json`: Bolo's line pools (ES/CA/EN).
 - `data/news.json`: What's new for players (ES/CA/EN), shown at `#/news` from the footer, with the technical `CHANGELOG.md` at `#/changelog`. An entry only when a player would notice the change.
 - `scripts/test-scoring.mjs` and `scripts/test-voice.mjs`: node tests for the engine and the command matcher. `scripts/validate.mjs`: checks `lines.json` (3 languages, word limit). `scripts/test-browser.mjs`: real matches in Chromium at the 4 phone sizes. `scripts/make-icons.mjs`.

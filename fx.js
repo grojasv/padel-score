@@ -1,5 +1,5 @@
-/* Padel Score effects: vibration, confetti, the court drawn at match start and the result card to share.
- * Browser only: window.Fx = { calm, buzz, confetti, courtIntro, powerUp, card, share }. Every layer ignores taps
+/* Padel Score effects: vibration, confetti, the court drawn at match start and the result card to share (kit/share.js).
+ * Browser only: window.Fx = { calm, buzz, confetti, courtIntro, powerUp, shareSpec, shareMatch }. Every layer ignores taps
  * (pointer-events: none), so nothing here delays a point. With "reduce motion" on, the animations do not run. */
 (() => {
   'use strict';
@@ -65,69 +65,40 @@
     ], { duration: 1300, delay: 250, fill: 'both', easing: 'ease-in-out' });
   }
 
-  // ---------- the result card: a 1080×1080 image for the share sheet ----------
-  // d: { sport, title, date, red, blue, cols: [{ red, blue }], winner: 'red' | 'blue' | 'draw', meta }
-  const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-  const TEAM = { red: '#e63946', blue: '#0f8a3c' };
-  async function card(d) {
-    const S = 1080, c = document.createElement('canvas');
-    c.width = c.height = S;
-    const g = c.getContext('2d');
-    try { await Promise.all(['400 60px Bungee', '700 90px Oswald', '800 44px Rubik'].map((f) => document.fonts.load(f))); } catch { /* system fonts */ }
-    const pp = d.sport === 'pingpong';
-    const bg = g.createLinearGradient(0, 0, 0, S);
-    bg.addColorStop(0, pp ? '#e2620a' : '#1f5fbf'); bg.addColorStop(1, pp ? '#2a1405' : '#0b1530');
-    g.fillStyle = bg; g.fillRect(0, 0, S, S);
-    g.strokeStyle = 'rgba(255,255,255,0.13)'; g.lineWidth = 8; // faint court lines
-    g.strokeRect(44, 44, S - 88, S - 88);
-    g.beginPath(); g.moveTo(44, 600); g.lineTo(S - 44, 600); g.moveTo(S / 2, 44); g.lineTo(S / 2, 600); g.stroke();
-    // Shrinks the font until the text fits the width.
-    const fit = (text, font, size, max) => { do { g.font = font.replace('#', size); size -= 2; } while (g.measureText(text).width > max && size > 18); };
-    g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
-    g.font = '400 44px Bungee, Rubik, sans-serif'; g.textAlign = 'left'; g.fillText(pp ? 'PING PONG SCORE' : 'PADEL SCORE', 84, 132);
-    g.font = '600 32px Rubik, sans-serif'; g.textAlign = 'right'; g.globalAlpha = 0.85; g.fillText(d.date || '', S - 84, 130); g.globalAlpha = 1;
+  // ---------- the result card: the kit's share card (kit/share.js) ----------
+  // d: { sport, title, date, red, blue, cols: [{ red, blue }], winner: 'red' | 'blue' | 'draw', minutes }
+  // Bolo cheering (gold when someone won, dressed for today), the winner as the headline, the sets from the winner's side
+  // as the big value, then who played whom and the sport, the time and the date. Kit.share.open shows it first ("this is
+  // what you send") with Share and Save; nothing is uploaded.
+  const SPORT = { padel: { es: 'Pádel', ca: 'Pàdel', en: 'Padel' }, pingpong: { es: 'Ping pong', ca: 'Ping-pong', en: 'Ping pong' } };
+  const UNIT = { padel: { es: 'sets', ca: 'sets', en: 'sets' }, pingpong: { es: 'juegos', ca: 'jocs', en: 'games' } };
+  const VS = { es: 'contra', ca: 'contra', en: 'vs' };
+  const span = (min) => { const h = Math.floor(min / 60), mm = min % 60; return h ? `${h} h${mm ? ` ${mm} min` : ''}` : `${min} min`; };
+  // app: app.json (Kit.app()), for the text that goes with the image: "¡Gana Ana · Bea!\nAna · Bea contra Carla · Dani: 6-4 · 6-3\n…".
+  // The big score in the app's blue on a light card, in the ball's yellow on a dark one (the kit would make the navy grey).
+  const dark = (theme) => (theme || document.documentElement.dataset.theme || (matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+  function shareSpec(d, app = {}, theme) {
+    const K = window.Kit, sport = d.sport === 'pingpong' ? 'pingpong' : 'padel';
     const won = d.winner === 'red' || d.winner === 'blue';
-    try {
-      const svg = window.Bolo.svg(won ? 'cheer' : 'happy', { gold: won, sport: d.sport }).replace('<svg ', '<svg width="400" height="440" ');
-      g.drawImage(await loadImg(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`), won ? 290 : 360, 170, 360, 396);
-    } catch { /* the card still works without the drawing */ }
-    if (won) { g.font = '190px sans-serif'; g.textAlign = 'left'; g.fillText('🏆', 610, 540); }
-    g.textAlign = 'center'; g.fillStyle = '#ffcf24';
-    fit(d.title.toUpperCase(), '400 #px Bungee, Rubik, sans-serif', 92, S - 160);
-    g.fillText(d.title.toUpperCase(), S / 2, 690);
-    ['red', 'blue'].forEach((team, i) => {
-      const top = 740 + i * 126, mine = d.winner === team;
-      g.globalAlpha = mine || !won ? 1 : 0.8;
-      g.fillStyle = TEAM[team];
-      g.beginPath(); g.roundRect?.(84, top, S - 168, 108, 26); if (!g.roundRect) g.rect(84, top, S - 168, 108); g.fill();
-      if (mine) { g.lineWidth = 7; g.strokeStyle = '#fff'; g.stroke(); }
-      g.fillStyle = '#fff'; g.textAlign = 'right'; g.font = '700 84px Oswald, Rubik, sans-serif';
-      const cols = d.cols.slice(-5);
-      cols.forEach((col, k) => g.fillText(String(col[team]), S - 120 - (cols.length - 1 - k) * 104, top + 84));
-      g.textAlign = 'left';
-      fit(d[team], '800 #px Rubik, sans-serif', 46, S - 168 - 60 - cols.length * 104 - 30);
-      g.fillText(d[team], 120, top + 70);
-    });
-    g.globalAlpha = 0.85; g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '600 30px Rubik, sans-serif';
-    g.fillText([d.meta, 'grojasv.github.io/padel-score'].filter(Boolean).join('  ·  '), S / 2, 1034);
-    g.globalAlpha = 1;
-    return c;
+    const a = d.winner === 'blue' ? 'blue' : 'red', b = a === 'red' ? 'blue' : 'red'; // the winner first, like a result is told
+    const value = d.cols.map((c) => `${c[a]}-${c[b]}`).join(' · ') || '0-0';
+    const lines = [`${d[a]} ${K.t(VS)} ${d[b]}`, [K.t(SPORT[sport]), d.minutes ? span(d.minutes) : '', d.date].filter(Boolean).join(' · ')];
+    const play = app.name && app.url ? K.t('shPlay', { name: app.name, url: app.url }) : '';
+    return {
+      title: d.title, value, label: K.t(UNIT[sport]), lines,
+      text: [d.title, `${lines[0]}: ${value}`, lines[1], play].filter(Boolean).join('\n'),
+      theme, colors: { accent: dark(theme) ? '#ffcf24' : '#1f5fbf' },
+      pose: won ? 'cheer' : 'happy',
+      mascot: (pose) => window.Bolo.svg(pose, { gold: won, sport }),
+    };
   }
-  // Opens the phone's share sheet with the image; where that does not exist (a desktop browser), saves the image.
-  async function share(d) {
-    const canvas = await card(d);
-    const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
-    const file = new File([blob], 'padel-score.png', { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: d.title }); } catch { /* closed without sharing */ }
-      return 'shared';
-    }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = file.name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    return 'saved';
+  // From a tap: the preview sheet opens and draws the card inside (app.json is already loaded by then: no wait to speak of).
+  async function shareMatch(d) {
+    const Kit = window.Kit;
+    if (!Kit?.share) return null;
+    const app = await (Kit.app ? Kit.app().catch(() => ({})) : {});
+    return Kit.share.open(shareSpec(d, app));
   }
 
-  window.Fx = { calm, buzz, confetti, courtIntro, powerUp, card, share };
+  window.Fx = { calm, buzz, confetti, courtIntro, powerUp, shareSpec, shareMatch };
 })();

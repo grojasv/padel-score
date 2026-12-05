@@ -3,7 +3,7 @@
 // The shared parts run on the RV Labs kit (kit/, never edited here; docs/KIT.md in rvlabs-skeleton): languages, the footer
 // with the install button, What's new and the changelog, updates, backup (in Ajustes), costumes and secrets.
 (() => {
-  const VERSION = '0.16.3'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.17.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'padel-score';
   const STORE = 'padel-score'; // the storage prefix: every key is padel-score.<key>
@@ -185,7 +185,7 @@
     document.addEventListener('pointerdown', end, true);
     setTimeout(end, 1800);
   }
-  // The data of the share card (fx.js) for a match in the history.
+  // The data of the share card (Fx.shareMatch) for a match in the history.
   function cardOf(e) {
     const cols = e.sets.map((x) => (x.kind === 'stb' ? { red: x.tb.red, blue: x.tb.blue } : { red: x.red, blue: x.blue }));
     if (e.endedBy !== 'score' && !isPP(e.setup) && e.games && (e.games.red || e.games.blue)) cols.push({ red: e.games.red, blue: e.games.blue });
@@ -193,7 +193,7 @@
       sport: isPP(e.setup) ? 'pingpong' : 'padel', winner: e.winner, cols, red: teamName(e.setup, 'red'), blue: teamName(e.setup, 'blue'),
       title: e.winner === 'draw' ? t(Match.TEXT.draw) : t(Match.TEXT.winner).replace('{t}', teamName(e.setup, e.winner)),
       date: new Intl.DateTimeFormat({ es: 'es-ES', ca: 'ca-ES', en: 'en-GB' }[lang], { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(e.at)),
-      meta: `${Math.max(1, e.minutes)} min`,
+      minutes: Math.max(1, e.minutes || 0),
     };
   }
 
@@ -236,9 +236,10 @@
       store.set(KEY.setup, JSON.stringify({ ...loadSetup(), sport: b.dataset.sport }));
       renderHub();
     }));
-    // A tap on Bolo: he jumps, cheers for a moment and says another line.
+    // A tap on Bolo: his jingle, he jumps, cheers for a moment and says another line.
     $('heroBolo').addEventListener('click', (e) => {
       const m = e.currentTarget;
+      Kit.sound.play('jingle'); // five quick taps still play one jingle (the kit never starts a sound on top of itself)
       m.classList.remove('bounce'); void m.offsetWidth; m.classList.add('bounce');
       m.innerHTML = Bolo.svg('cheer');
       clearTimeout(heroTimer);
@@ -250,7 +251,7 @@
         b.textContent = next;
       }
     });
-    view.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', () => Fx.share(cardOf(log[Number(b.dataset.share)]))));
+    view.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', () => Fx.shareMatch(cardOf(log[Number(b.dataset.share)]))));
     $('continueBtn')?.addEventListener('click', () => { Match.unlock({ mic: !!cur.setup.voiceInput, remote: !!cur.setup.remote }); location.hash = '#/match'; });
     view.querySelectorAll('[data-heard]').forEach((b) => b.addEventListener('click', () => {
       const e = log[Number(b.dataset.heard)];
@@ -554,6 +555,10 @@
       d.setup ? t(TEXT.bkSettings) : '',
     ],
   });
+  // Sound (kit/sound.js): Bolo's jingle and the moments (a set, the match), in his plucky timbre (app.json sound). One mute:
+  // «Bolo habla» off (the match's own switch while one is open, else the saved setting) silences them and their vibration.
+  // One AudioContext with the scoreboard's beeps (Match.audio). Nothing before the first tap; never over Bolo's voice.
+  Kit.sound.start({ muted: () => (match ? match.muted : !!loadSetup().muted), context: () => Match.audio() });
   // Costumes by the date (app.json costume): every Bolo on screen, the scoreboard too, and every one drawn later.
   Kit.season.start();
   // Secrets: 5 quick taps on Bolo on the hub (a line from the pool «secret»), and the party: the Konami code or a long
@@ -562,6 +567,7 @@
   let lastSecret = -1;
   Kit.secrets.start({
     mascot: '#heroBolo',
+    sound: (name) => Kit.sound.play(name === 'chime' ? 'win' : 'success'), // the secret: success; the party: the win
     line: () => {
       const pool = secretPool();
       if (!pool.length) return '';

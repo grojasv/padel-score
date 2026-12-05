@@ -53,8 +53,9 @@ async function test(name, { width, height, dark = false, setup = {}, sw = false,
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(fakeSpeech);
-  // Google Chrome on a desktop has a share sheet (bundled Chromium had none). Take it away, so the share card is saved as a download.
-  await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined, configurable: true }); });
+  // Google Chrome on a desktop has a share sheet (bundled Chromium had none). Take it away, as on GitHub's Linux runner, so the
+  // share card's sheet offers only Save (a test that wants the share sheet puts its own stub back).
+  await page.addInitScript(() => { delete Navigator.prototype.share; delete Navigator.prototype.canShare; });
   if (setup) await page.addInitScript((s) => { if (!localStorage.getItem('padel-score.setup')) localStorage.setItem('padel-score.setup', JSON.stringify(s)); }, { ...SETUP, ...setup }); // setup: null is a new player
   if (text !== 100) await (await ctx.newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: Math.round(16 * text / 100), fixed: Math.round(13 * text / 100) } });
   try {
@@ -315,11 +316,19 @@ for (const [width, height] of [[360, 640], [390, 844]]) for (const dark of [fals
     await page.locator('.m-finish').waitFor();
     await fits(page, ['.m-finish h2', '.m-finish .btn'], 'finish panel');
     assert.equal(await page.locator('.fx-confetti i').count(), 140, 'confetti for the match');
-    const saved = page.waitForEvent('download'); // no share sheet in this browser: the card is saved as an image
-    await page.locator('.m-finish [data-act=share]').click();
-    const file = await saved;
-    assert.equal(file.suggestedFilename(), 'padel-score.png');
-    assert.ok((await stat(await file.path())).size > 20000, 'the card is a real image');
+    await page.locator('.m-finish [data-act=share]').click(); // the kit's preview sheet: no share sheet in this browser, so Save
+    await page.locator('.kit-sh-img').waitFor();
+    assert.equal(await page.locator('.kit-sh-share').count(), 0, 'no Share button where the browser cannot share');
+    await page.locator('.kit-sh-img').evaluate((img) => img.decode());
+    await page.waitForTimeout(400); // the sheet slides in
+    await fits(page, ['.kit-sheet', '.kit-sh-hint', '.kit-sh-img', '.kit-sh-save'], 'share sheet on the finish screen');
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('.kit-sh-save').click()]);
+    assert.equal(file.suggestedFilename(), 'padel-score-share.png');
+    const png = await readFile(await file.path());
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1350], 'the card is a real 1080×1350 image');
+    assert.ok(png.length > 20000, 'not blank');
+    await page.keyboard.press('Escape');
+    await page.locator('dialog.kit-sheet').waitFor({ state: 'detached' });
     await page.goto(`${URL_}#/`);
     const row = page.locator('.history li').first();
     await row.waitFor();
@@ -329,6 +338,10 @@ for (const [width, height] of [[360, 640], [390, 844]]) for (const dark of [fals
     assert.equal((await row.locator('.h-row:not(.won) .h-sets').innerText()).trim(), '0');
     assert.match(await row.locator('.h-voice').innerText(), /🎙 33% · –/, '2 of red\'s 6 points by voice');
     await fits(page, ['.history li', '.h-row', '.h-voice', '.h-heard', '.h-share', '.btn', '.brand', '.langs'], 'hub with history', { scrolls: true });
+    await row.locator('.h-share').click(); // the same card from the history
+    await page.locator('.kit-sh-img').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('dialog.kit-sheet').waitFor({ state: 'detached' });
     await row.locator('.h-heard').click();
     assert.match(await page.locator('.heard-modal .h-stats').innerText(), /Rojo: 🎙 2 · 👆 4 · ⌚ 0 \(33% por voz\)/);
     await fits(page, ['.heard-modal .h-box'], 'heard log from the history');
@@ -591,6 +604,177 @@ await test('secrets: 5 taps on Bolo, the party (Konami, long press), never durin
   await page.waitForTimeout(500);
   assert.equal(await page.locator('.kit-party').count(), 0, 'no party during a match');
   assert.equal(await page.evaluate(() => Kit.secrets.party()), false, 'not even by code');
+});
+
+// ---------- kit 1.3: Bolo's jingle and the moments (kit/sound.js) ----------
+// Counts what Web Audio is asked to make and what the phone is asked to vibrate (Linux Chrome has no vibration: a stub records it),
+// and records every kit sound asked for and every line said, with how much kit sound was still playing when the line started.
+const audioProbe = () => {
+  window.__osc = 0; window.__vib = []; window.__plays = []; window.__lines = [];
+  const A = window.AudioContext;
+  if (A) { const make = A.prototype.createOscillator; A.prototype.createOscillator = function () { window.__osc++; return make.call(this); }; }
+  Object.defineProperty(Navigator.prototype, 'vibrate', { configurable: true, value(p) { window.__vib.push(p); return true; } });
+  addEventListener('DOMContentLoaded', () => {
+    const S = window.Kit.sound, play = S.play, sp = window.Kit.speech, say = sp.say;
+    S.play = (n, o) => { const ms = play(n, o); window.__plays.push([n, ms]); return ms; };
+    sp.say = (text, o) => { window.__lines.push([text, S.left()]); return say(text, o); };
+  });
+};
+const probe = (page) => page.evaluate(() => ({ osc: window.__osc, vib: window.__vib.length, last: window.__vib[window.__vib.length - 1] || null }));
+// The match in progress, `games` games and `points` points up for red (padel singles, advantage), then the Start tap.
+async function setUp(page, sets, games, points) {
+  await page.evaluate(([sets, games, points]) => {
+    const m = JSON.parse(localStorage.getItem('padel-score.current'));
+    let s = Match.engine(m.setup).init(m.setup);
+    const P = () => { s = Scoring.point(s, 'red').state; };
+    for (let i = 0; i < (sets * 6 + games) * 4 + points; i++) P();
+    m.state = s; m.stack = [s]; m.src = ['tr']; localStorage.setItem('padel-score.current', JSON.stringify(m));
+  }, [sets, games, points]);
+  await page.reload();
+  await page.locator('.m-overlay[data-act=unlock]').click();
+  await page.locator('.m-overlay').waitFor({ state: 'detached' });
+  await page.waitForTimeout(TAP_MS);
+}
+await test('sound: nothing before the first tap; a tap on Bolo plays his jingle and vibrates; ordinary taps stay silent; muted is silent', { width: 390, height: 844, setup: { muted: false } }, async (page) => {
+  await page.addInitScript(audioProbe);
+  await page.goto(URL_);
+  await page.locator('.hero').waitFor();
+  await page.waitForFunction(() => !document.documentElement.classList.contains('intro'), null, { timeout: 3000 });
+  assert.equal(await page.evaluate(() => Kit.sound.play('success')), 0, 'no sound before a gesture');
+  assert.deepEqual(await probe(page), { osc: 0, vib: 0, last: null });
+  await page.locator('.langs [data-lang=en]').click(); // an ordinary tap: the first gesture, and silent
+  await page.locator('[data-sport=pingpong]').click();
+  assert.equal((await probe(page)).osc, 0, 'language and sport taps make no sound');
+  await page.locator('#heroBolo').click();
+  await page.waitForFunction(() => window.__osc > 0, null, { timeout: 2000 });
+  const after = await probe(page);
+  assert.ok(after.osc >= 7, `the jingle scheduled its notes (${after.osc} oscillators)`);
+  assert.ok(Array.isArray(after.last) && after.last.length >= 3, `vibrated with a pattern (${JSON.stringify(after.last)})`);
+  assert.ok(await page.evaluate(() => Kit.sound.context === Match.audio() && Kit.sound.context.state === 'running'), 'one AudioContext, shared with the scoreboard');
+  // «Bolo habla» off in Ajustes: Bolo's tap is silent and still
+  await page.evaluate(() => localStorage.setItem('padel-score.setup', JSON.stringify({ ...JSON.parse(localStorage.getItem('padel-score.setup')), muted: true })));
+  await page.waitForTimeout(1500); // the jingle is over
+  const m = await probe(page);
+  await page.locator('#heroBolo').click();
+  await page.waitForTimeout(300);
+  assert.deepEqual(await probe(page), m, 'muted: no sound, no vibration');
+});
+await test('sound: a set and the match sound in Bolo\'s timbre, the call waits for them, the mic never takes them for a command', { width: 844, height: 390, setup: { muted: false } }, async (page) => {
+  await page.addInitScript(audioProbe);
+  await start(page);
+  await setUp(page, 0, 5, 3); // 5-0, 40-0
+  await page.waitForFunction(() => document.querySelector('.mic')?.dataset.state === 'listening', null, { timeout: 4000 });
+  await page.evaluate(() => { window.__plays = []; window.__lines = []; });
+  const box = await page.locator('.half.h-red').boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.6); // the set
+  await page.evaluate(() => window.__say('verde')); // the mic hears the fanfare as «verde»: it must not score
+  await page.waitForFunction(() => window.__lines.length > 0, null, { timeout: 4000 });
+  const [[name, ms]] = await page.evaluate(() => window.__plays);
+  assert.equal(name, 'success'); assert.ok(ms > 0, 'it sounded');
+  const [[line, left]] = await page.evaluate(() => window.__lines);
+  assert.match(line, /set/i); assert.ok(left < 120, `the call started after the sound, not over it (${left} ms left)`);
+  const st = (await state(page)).state;
+  assert.deepEqual([st.sets.length, st.points.blue], [1, 0], 'the set is won and nothing was heard as a point');
+  await setUp(page, 1, 5, 3); // the match point
+  await page.evaluate(() => { window.__plays = []; window.__lines = []; });
+  await tap(page, 'red');
+  await page.locator('.m-finish').waitFor();
+  await page.waitForFunction(() => window.__lines.length > 0, null, { timeout: 5000 });
+  assert.equal((await page.evaluate(() => window.__plays))[0][0], 'win');
+  assert.ok((await page.evaluate(() => window.__lines))[0][1] < 120, 'the last call waits for the win (to the audio clock\'s grain)');
+});
+await test('sound: a tap on Bolo on the scoreboard: the jingle, then the score; muted, neither', { width: 844, height: 390, setup: { muted: false } }, async (page) => {
+  await page.addInitScript(audioProbe);
+  await start(page);
+  await page.waitForTimeout(3000); // the first line is over
+  await page.evaluate(() => { window.__plays = []; window.__lines = []; });
+  await page.locator('.centre .bolo-wrap').click({ force: true }); // he bounces all the time
+  await page.waitForFunction(() => window.__lines.length > 0, null, { timeout: 4000 });
+  assert.deepEqual((await page.evaluate(() => window.__plays)).map((p) => p[0]), ['jingle']);
+  assert.ok((await page.evaluate(() => window.__plays))[0][1] > 900, 'the whole jingle');
+  assert.ok((await page.evaluate(() => window.__lines))[0][1] < 120, 'the score comes after the jingle');
+  await page.waitForTimeout(2500);
+  await page.locator('.more').click();
+  await page.locator('[data-act=mute]').click(); // Bolo muted
+  const before = await probe(page);
+  await page.evaluate(() => { window.__lines = []; });
+  await page.locator('.centre .bolo-wrap').click({ force: true }); // he bounces all the time
+  await page.waitForTimeout(400);
+  assert.deepEqual(await probe(page), before, 'muted: no jingle, no vibration');
+  assert.deepEqual(await page.evaluate(() => window.__lines), [], 'and no voice');
+});
+
+// ---------- kit 1.3: the match result as a share card (kit/share.js) ----------
+const LONG = { sport: 'padel', winner: 'blue', red: 'Maximiliano Fernández · Bartolomé Rodríguez', blue: 'Guillermina Echeverría · Fernanda Villalobos',
+  cols: [{ red: 7, blue: 6 }, { red: 6, blue: 7 }, { red: 8, blue: 10 }], date: '28 sept 2026', minutes: 167 };
+const readCard = (page, d, theme) => page.evaluate(async ([d, theme]) => {
+  d.title = Match.TEXT.winner[Kit.lang()].replace('{t}', d[d.winner]);
+  const c = await Kit.share.card(Fx.shareSpec(d, await Kit.app(), theme));
+  const bmp = await createImageBitmap(c.blob);
+  const cv = Object.assign(document.createElement('canvas'), { width: bmp.width, height: bmp.height });
+  const g = cv.getContext('2d'); g.drawImage(bmp, 0, 0);
+  const px = (x, y) => Array.from(g.getImageData(x, y, 1, 1).data.slice(0, 3)).join();
+  const colours = new Set();
+  for (let y = 5; y < bmp.height; y += 37) for (let x = 5; x < bmp.width; x += 37) colours.add(px(x, y));
+  let inked = 0, total = 0;
+  const m = c.layout.mascot;
+  if (m) { const bg = px(3, Math.round(m.y + m.h / 2)); for (let y = m.y; y < m.y + m.h; y += 9) for (let x = m.x; x < m.x + m.w; x += 9) { total++; if (px(x, y) !== bg) inked++; } }
+  const gm = c.canvas.getContext('2d'), out = [];
+  for (const b of c.layout.blocks) for (const l of b.lines) {
+    gm.font = `${b.weight} ${b.size.toFixed(1)}px ${getComputedStyle(document.body).fontFamily}`;
+    const w = gm.measureText(l.text).width;
+    if (w > c.layout.inner + 1 || l.y + b.size / 2 > c.layout.band.y) out.push(`${b.kind} «${l.text}» ${Math.round(w)} > ${c.layout.inner}`);
+  }
+  return { type: c.blob.type, w: bmp.width, h: bmp.height, colours: colours.size, mascot: m ? inked / total : 0, cut: out, fits: c.layout.fits,
+    words: c.layout.blocks.flatMap((b) => b.lines.map((l) => l.text)).join(' '), text: c.text, name: c.name };
+}, [d, theme]);
+for (const theme of ['light', 'dark']) await test(`share: the match card at its longest (names, three sets, hours) fits, ${theme}`, { width: 390, height: 844, dark: theme === 'dark' }, async (page) => {
+  await page.goto(`${URL_}?season=christmas`);
+  await page.locator('.hero').waitFor();
+  for (const lang of ['es', 'ca', 'en']) {
+    await page.locator(`.langs [data-lang=${lang}]`).click();
+    const r = await readCard(page, LONG, theme);
+    assert.equal(r.type, 'image/png'); assert.deepEqual([r.w, r.h], [1080, 1350]);
+    assert.ok(r.colours >= 6, `not blank (${r.colours} colours)`);
+    assert.ok(r.mascot > 0.1, `Bolo is drawn (${Math.round(r.mascot * 100)} % of his box)`);
+    assert.ok(r.fits, `${lang}: it fits`); assert.deepEqual(r.cut, [], `${lang}: nothing cut`);
+    assert.match(r.words.replace(/\s+/g, ' '), /10-8/, 'the sets, from the winner\'s side');
+    assert.match(r.words.replace(/\s+/g, ' '), /2 h 47 min/, 'the duration');
+    assert.equal(r.name, 'padel-score-share.png');
+  }
+});
+for (const [width, height, text] of [[360, 640, 100], [360, 640, 130], [390, 844, 160], [640, 360, 100]]) for (const dark of [false, true]) {
+  await test('share sheet fits, from the history', { width, height, dark, text }, async (page) => {
+    await page.addInitScript((d) => {
+      const at = Date.now() - 3 * 3600e3;
+      localStorage.setItem('padel-score.log', JSON.stringify([{ at, setup: { sport: 'padel', mode: 'doubles', names: { red: d.red.split(' · '), blue: d.blue.split(' · ') } },
+        sets: d.cols.map((c, i) => (i === 2 ? { kind: 'stb', tb: c } : { ...c, kind: 'set' })), games: { red: 0, blue: 0 }, winner: 'blue', endedBy: 'score', minutes: 167, heard: [] }]));
+    }, LONG);
+    await page.goto(URL_);
+    await page.locator('.history li').first().waitFor();
+    await page.waitForFunction(() => !document.documentElement.classList.contains('intro'), null, { timeout: 3000 });
+    await page.locator('.h-share').first().click();
+    await page.locator('.kit-sh-img').waitFor();
+    await page.locator('.kit-sh-img').evaluate((img) => img.decode());
+    await page.waitForTimeout(400); // the sheet slides in
+    await fits(page, ['.kit-sheet', '.kit-sh-hint', '.kit-sh-img', '.kit-sh-save'], 'share sheet');
+  });
+}
+await test('share: where the phone can share files, Share sends the match card as one PNG', { width: 390, height: 844 }, async (page) => {
+  await page.addInitScript(() => {
+    window.__shared = [];
+    Object.defineProperty(Navigator.prototype, 'canShare', { configurable: true, value: (d) => !!(d && d.files && d.files.length) });
+    Object.defineProperty(Navigator.prototype, 'share', { configurable: true, value: async (d) => { window.__shared.push({ files: (d.files || []).map((f) => [f.name, f.type, f.size]), text: d.text }); } });
+  });
+  await page.goto(URL_);
+  await page.locator('.hero').waitFor();
+  await page.evaluate((d) => Fx.shareMatch({ ...d, title: '¡Gana Guillermina!' }), LONG);
+  await page.locator('.kit-sh-share:not([disabled])').click();
+  await page.waitForFunction(() => window.__shared.length === 1, null, { timeout: 3000 });
+  const [s] = await page.evaluate(() => window.__shared);
+  assert.deepEqual(s.files.map((f) => f.slice(0, 2)), [['padel-score-share.png', 'image/png']]);
+  assert.match(s.text, /Gana Guillermina/);
+  assert.match(s.text, /grojasv\.github\.io\/padel-score/);
 });
 
 // ---------- updates and offline, with a real service worker ----------

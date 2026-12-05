@@ -1,5 +1,16 @@
 [
   {
+    "id": 11,
+    "version": "0.17.0",
+    "date": "2026-12-05",
+    "emoji": "🎵",
+    "text": {
+      "es": "¡Tengo sintonía propia! Suena cuando me tocas y cuando ganáis un set o el partido. Y al acabar, comparte el resultado con una tarjeta.",
+      "ca": "Tinc sintonia pròpia! Sona quan em toques i quan guanyeu un set o el partit. I en acabar, comparteix el resultat amb una targeta.",
+      "en": "I have my own jingle! It plays when you tap me and when you win a set or the match. And at the end, share the result as a card."
+    }
+  },
+  {
     "id": 10,
     "version": "0.16.3",
     "date": "2026-12-05",

@@ -14,7 +14,8 @@ Phone scoreboard for padel and tennis, run by Bolo (a padel ball mascot) with vo
   are recorded clips in `speech/` (Piper, open source), the phone's best voice reads the rest. `speech/phrases.mjs` lists every sentence Bolo
   can say. **After changing anything Bolo says** (`data/lines.json`, the calls in `scoring.js`/`pingpong.js`, words in `match.js`), run
   `npm run speech`. `kit/` is a vendored copy: never edit it here; change rvlabs-skeleton and run its `scripts/sync.mjs`.
-- `fx.js`: effects that never block a tap: vibration, confetti, the court drawn at match start, the share card (canvas). All motion is off under `prefers-reduced-motion`.
+- `fx.js`: effects that never block a tap: vibration, confetti, the court drawn at match start, and what goes on the match's share card (`Fx.shareSpec`, drawn by the kit's `kit/share.js`). All motion is off under `prefers-reduced-motion`.
+- Sound: the kit's `kit/sound.js` plays Bolo's jingle (`app.json` `sound`) when he is tapped, `success` on a set (a game in ping pong) and `win` on the match; the scoreboard's own beeps confirm every other point. One mute (Bolo habla) silences the kit's sounds and their vibration; the spoken call waits for them (`Kit.sound.left()` in `speak`), and the mic is held from the sound's start, so it never hears it as a command.
 - `mascot.js`: Bolo as SVG (UMD, reused by `scripts/make-icons.mjs`). Original design: no third-party character names or references anywhere.
 - `data/lines.json`: Bolo's lines (the pool `secret` is for 5 quick taps on Bolo). `data/news.json`: What's new for players (`#/news`, from the footer), in Bolo's voice; add an entry only when a player would notice. `validate.mjs` checks it.
 

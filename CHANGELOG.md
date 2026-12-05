@@ -2,6 +2,13 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.17.0] - 2026-12-05
+### Added
+- **Kit 1.3.0** (from 1.2.1), with the kit-update workflow (`.github/workflows/kit-update.yml`): the app now takes new kit versions by itself when its tests pass.
+- **Bolo's jingle** (`app.json` `sound`, kit/sound.js, pluck timbre): a ball bouncing faster and faster, then up to a high G (C6 G5 C6 G5 C6 E6 G6, 200 bpm). It plays when Bolo is tapped (hub and scoreboard: then the score), `success` on a set (a game in ping pong), `win` on the match, `notice` on a draw, in place of that point's beep. The 5-tap secret plays `success`, the party `win`. One AudioContext for the kit and the scoreboard's beeps (`Match.audio`). Bolo habla off silences them and their vibration; the call waits for the sound and the mic is held from its start.
+- **The match result as a share card** (kit/share.js) from the finish screen and from every match in the history: Bolo cheering in today's costume, the winner, the sets from the winner's side, who played whom, the sport, the duration and the date; a preview with Share and Save (smaller on a phone held sideways, so Save stays on the 640×360 screen). It replaces the app's own 1080×1080 card in `fx.js`.
+- Service worker cache `padel-score-0.17.0`.
+
 ## [0.16.3] - 2026-12-05
 ### Fixed
 - **The scoreboard on a small phone (360×640):** upright, once the sets table and a badge («Bola de partido») filled the middle
