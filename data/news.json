@@ -1,5 +1,16 @@
 [
   {
+    "id": 6,
+    "version": "0.14.0",
+    "date": "2026-12-05",
+    "emoji": "🎨",
+    "text": {
+      "es": "Marcador nuevo: rojo y verde se distinguen mejor de lejos, ya no hay banda oscura en medio y yo floto más grande entre los dos lados.",
+      "ca": "Marcador nou: vermell i verd es distingeixen millor de lluny, ja no hi ha banda fosca al mig i jo floto més gran entre els dos costats.",
+      "en": "New scoreboard: red and green are easier to tell apart from far away, the dark band in the middle is gone and I float, bigger, between the two sides."
+    }
+  },
+  {
     "id": 5,
     "version": "0.13.0",
     "date": "2026-12-05",

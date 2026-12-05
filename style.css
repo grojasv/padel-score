@@ -1,5 +1,7 @@
 /* Padel Score: court-blue look, light and dark. Tokens on :root. Team colours: --red and --blue (the second team
- * is shown green since 0.9.0: «verde» is easier to recognise by voice than «azul»; the id stays blue). */
+ * is shown green since 0.9.0: «verde» is easier to recognise by voice than «azul»; the id stays blue).
+ * The scoreboard halves have their own pair (--half-*): a deep red with white digits and a bright green with dark
+ * digits, so the two sides differ in lightness and not only in hue (far away, in the sun, or colour-blind). */
 :root {
   --bg: #eaf2ff;
   --bg2: #d6e5ff;
@@ -14,6 +16,11 @@
   --red-dark: #b8202d;
   --blue: #0f8a3c; /* green: white text 4.45:1 */
   --blue-dark: #06603a;
+  --half-red: #d81f33; /* white digits 5:1 at the centre, 8:1 at the edge */
+  --half-red-dark: #9c0f22;
+  --half-green: #86dc2a; /* dark digits 10:1 */
+  --half-green-dark: #58b112;
+  --half-ink: #0b1530;
   --gold: #ffcf24;
   --go: #12a150;
   --serve: #dcef3a; /* the serving side's ring and name pill */
@@ -89,15 +96,17 @@ main { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
 .bolo-sparks { animation: crackle 0.35s steps(2) infinite; }
 @keyframes crackle { 0% { opacity: 1; } 50% { opacity: 0.2; } }
 /* Powered up (gold hair): bigger, stays in front of the board. powering = the moment it happens. */
-.centre .bolo-wrap { transition: transform 0.35s cubic-bezier(.3, 1.6, .5, 1); z-index: 2; }
-.centre .bolo-wrap.powered { transform: scale(1.25); }
-.centre .bolo-wrap.powering { animation: powerup var(--power-duration) ease-out var(--power-offset); }
+.centre .bolo-wrap { transition: transform 0.35s cubic-bezier(.3, 1.6, .5, 1); z-index: 2; animation: drift 9s ease-in-out infinite; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.3)); }
+/* He floats over the line between the two halves. `translate` (not transform), so it adds to the power-up scale. */
+@keyframes drift { 0%, 100% { translate: 0 0; } 25% { translate: -30% -10%; } 50% { translate: 0 8%; } 75% { translate: 30% -6%; } }
+.centre .bolo-wrap.powered { transform: scale(1.12); }
+.centre .bolo-wrap.powering { animation: powerup var(--power-duration) ease-out var(--power-offset), drift 9s ease-in-out infinite; }
 @keyframes powerup {
   0% { transform: scale(1); }
   23% { transform: scale(1.03, 0.94) rotate(-5deg); }
-  31% { transform: scale(1.48) rotate(4deg); }
-  55% { transform: scale(1.17) rotate(-2deg); }
-  100% { transform: scale(1.25); }
+  31% { transform: scale(1.3) rotate(4deg); }
+  55% { transform: scale(1.06) rotate(-2deg); }
+  100% { transform: scale(1.12); }
 }
 @media (orientation: portrait) {
   @keyframes powerup {
@@ -138,7 +147,7 @@ main { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
 @keyframes talk { from { transform: scaleY(1); } to { transform: scaleY(0.55); } }
 @keyframes aura { from { opacity: 0.25; } to { opacity: 0.7; } }
 @media (prefers-reduced-motion: reduce) {
-  .bolo-wrap.idle .bolo-body, .bolo-wrap.bounce .bolo-body, .bolo-aura, .bolo-sparks, .centre .bolo-wrap.powering, .bolo-eyes,
+  .bolo-wrap.idle .bolo-body, .bolo-wrap.bounce .bolo-body, .bolo-aura, .bolo-sparks, .centre .bolo-wrap, .centre .bolo-wrap.powering, .bolo-eyes,
   .r-old, .r-new, .half.scored::after, .h-games b.pop, .h-streak, .centre .bolo-wrap.onfire::after { animation: none; }
   .r-old, .half.scored::after { display: none; }
   .power-flash, .fx-confetti, .fx-court { display: none; }
@@ -271,27 +280,37 @@ form[data-mode="singles"] .p2 { display: none; }
 body.playing { overflow: hidden; }
 body.playing .top, body.playing main, body.playing .foot { display: none; }
 .match { position: fixed; inset: 0; z-index: 10; background: #0b1530; color: #fff; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+/* The two halves fill the screen and meet in the middle. The clock, Bolo and the buttons float over that line in a
+   column --mid wide (.centre): each half keeps its text out from under it with padding on that side. */
 .board {
+  --mid: clamp(104px, 14vw, 180px); --pad: clamp(6px, 1.6vh, 16px);
   position: absolute; inset: 0; display: grid;
-  grid-template-columns: 1fr clamp(116px, 16vw, 210px) 1fr;
+  grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .half {
-  border: 0; margin: 0; padding: clamp(6px, 1.6vh, 16px); cursor: pointer; color: #fff; position: relative; overflow: hidden;
+  --h-ink: #fff; --h-shadow: rgba(0, 0, 0, 0.25); --h-ring: var(--serve); --h-pill: var(--serve); --h-pill-ink: #12203d; --h-chip: rgba(0, 0, 0, 0.3); --h-adv: var(--gold);
+  border: 0; margin: 0; padding: var(--pad); cursor: pointer; color: var(--h-ink); position: relative; overflow: hidden; grid-row: 1;
   display: grid; grid-template-rows: auto auto 1fr auto; justify-items: center; align-items: center; text-align: center;
 }
+.half:first-child { grid-column: 1; padding-right: calc(var(--mid) / 2 + 4px); }
+.half:last-child { grid-column: 2; padding-left: calc(var(--mid) / 2 + 4px); }
 .half:active { filter: brightness(1.15); }
-.h-red { background: radial-gradient(circle at 50% 40%, var(--red), var(--red-dark)); }
-.h-blue { background: radial-gradient(circle at 50% 40%, var(--blue), var(--blue-dark)); }
+/* farthest-side: every edge of a half is exactly the dark colour (the portrait strip continues it). */
+.h-red { background: radial-gradient(farthest-side, var(--half-red), var(--half-red-dark)); }
+.h-blue {
+  background: radial-gradient(farthest-side, var(--half-green), var(--half-green-dark));
+  --h-ink: var(--half-ink); --h-shadow: rgba(255, 255, 255, 0.3); --h-ring: var(--half-ink); --h-pill: var(--half-ink); --h-pill-ink: var(--serve); --h-chip: rgba(11, 21, 48, 0.9); --h-adv: var(--half-ink);
+}
 /* Numbers in Oswald: tall, condensed scoreboard digits, so the same width holds much taller numbers. */
 .h-points, .h-games b, .s-team b, .m-clock { font-family: Oswald, Rubik, sans-serif; }
 .h-name { font-family: Bungee, Rubik, sans-serif; font-size: clamp(16px, 7vh, 60px); line-height: 1.1; text-transform: uppercase; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Serving: a thick ball-yellow ring round the half and a yellow pill with the server. Readable from the far end. */
-.h-serve { font-size: clamp(14px, 5.5vh, 44px); font-weight: 800; line-height: 1.2; padding: 0.05em 0.6em; border-radius: 999px; background: var(--serve); color: #12203d; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-serve { font-size: clamp(14px, 5.5vh, 44px); font-weight: 800; line-height: 1.2; padding: 0.05em 0.6em; border-radius: 999px; background: var(--h-pill); color: var(--h-pill-ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .h-serve.off { visibility: hidden; }
-.half.serving { box-shadow: inset 0 0 0 clamp(6px, 1.8vh, 16px) var(--serve); }
-.h-points { font-weight: 700; font-size: clamp(80px, min(64vh, 35vw), 760px); line-height: 0.95; font-variant-numeric: tabular-nums; text-shadow: 0 6px 0 rgba(0, 0, 0, 0.25); }
-.h-points.adv { color: var(--gold); }
+.half.serving { box-shadow: inset 0 0 0 clamp(6px, 1.8vh, 16px) var(--h-ring); }
+.h-points { font-weight: 700; font-size: clamp(80px, min(64vh, 35vw), 760px); line-height: 0.95; font-variant-numeric: tabular-nums; text-shadow: 0 6px 0 var(--h-shadow); }
+.h-points.adv { color: var(--h-adv); }
 /* A point: the old number slides out and the new one in (down for an undo), and the half that scored flashes. */
 .h-points { position: relative; }
 .h-points i { display: block; font-style: normal; }
@@ -308,38 +327,30 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .h-games b.pop { display: inline-block; animation: pop 0.45s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes pop { from { transform: scale(1.9); color: var(--gold); } }
 /* 3 or more points in a row: a flame with the count in the corner of that half, and one on Bolo. */
-.h-streak { position: absolute; right: clamp(8px, 2.6vh, 24px); bottom: clamp(10px, 3vh, 24px); display: flex; flex-direction: column; align-items: center; font-weight: 800; font-size: clamp(13px, 5vh, 34px); line-height: 1.05; white-space: nowrap; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); animation: pop 0.4s cubic-bezier(.3, 1.6, .5, 1); }
+.h-streak { position: absolute; right: clamp(8px, 2.6vh, 24px); bottom: clamp(10px, 3vh, 24px); display: flex; flex-direction: column; align-items: center; font-weight: 800; font-size: clamp(13px, 5vh, 34px); line-height: 1.05; white-space: nowrap; text-shadow: 0 2px 0 var(--h-shadow); animation: pop 0.4s cubic-bezier(.3, 1.6, .5, 1); }
 .centre .bolo-wrap.onfire::after { content: '🔥'; position: absolute; right: -22%; top: -8%; font-size: clamp(14px, 6vh, 30px); line-height: 1; animation: flicker 0.5s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 /* Gold hair already says it: no flame on top of the badge. */
 .centre .bolo-wrap.powered.onfire::after { display: none; }
 @keyframes flicker { from { transform: scale(0.9) rotate(-6deg); } to { transform: scale(1.15) rotate(6deg); } }
-.h-games { font-size: clamp(22px, 17vh, 150px); line-height: 1.1; font-weight: 800; background: rgba(0, 0, 0, 0.3); padding: 0 0.4em; border-radius: 0.3em; font-variant-numeric: tabular-nums; }
+.h-games { font-size: clamp(22px, 17vh, 150px); line-height: 1.1; font-weight: 800; color: #fff; background: var(--h-chip); padding: 0 0.4em; border-radius: 0.3em; font-variant-numeric: tabular-nums; }
 .h-games b { font-weight: 700; }
 .h-games small { font-size: 0.3em; font-weight: 600; text-transform: uppercase; opacity: 0.85; vertical-align: middle; }
 .centre {
+  grid-column: 1 / -1; grid-row: 1; justify-self: center; width: var(--mid); z-index: 1; pointer-events: none; /* taps between the floating pieces go to the half below */
   display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px;
-  padding: 6px 6px; position: relative; min-height: 0;
-  /* The band is the net: a mesh on the dark, and each side fades into the colour of the half next to it
-     (--net-a is the first half on screen, --net-b the second: they swap with "swap sides"). */
-  --net-bg: #0b1530; --net-dir: 90deg;
-  background:
-    linear-gradient(var(--net-dir), var(--net-a) 0, transparent 26%, transparent 74%, var(--net-b) 100%),
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.075) 0 1.5px, transparent 1.5px 8px),
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.075) 0 1.5px, transparent 1.5px 8px),
-    var(--net-bg);
+  padding: 6px 0; position: relative; min-height: 0;
 }
-.h-red + .centre { --net-a: var(--red-dark); --net-b: var(--blue-dark); }
-.h-blue + .centre { --net-a: var(--blue-dark); --net-b: var(--red-dark); }
-/* The clock and the mic sit on the net's white tape. */
+.centre > * { pointer-events: auto; }
+/* The line where the halves meet, like the centre line of the court. */
+.centre::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: rgba(255, 255, 255, 0.6); pointer-events: none; }
+/* The clock and the mic share a white pill. */
 .c-top {
-  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; max-width: none;
-  align-self: stretch; margin: -6px -6px 0; padding: 3px 6px; background: #f4f6fb; color: #0b1530;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3), inset 0 -2px 0 #c9d2e6;
+  display: flex; justify-content: center; align-items: center; gap: 4px 6px; max-width: 100%;
+  padding: 2px 8px; border-radius: 999px; background: #f4f6fb; color: #0b1530;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
 }
 .c-top .m-clock.low { color: #c1121f; }
 .c-top .mic::after { border-color: #f4f6fb; }
-/* Bolo rests in a soft hollow of the net, and the two buttons are tied to it with the same white cord. */
-.centre .bolo-wrap::before { content: ''; position: absolute; inset: -22%; z-index: -1; border-radius: 50%; background: radial-gradient(circle, rgba(11, 21, 48, 0.9) 35%, rgba(11, 21, 48, 0) 70%); }
 .m-clock { font-weight: 800; font-size: clamp(14px, min(7vh, 3.6vw), 48px); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .m-clock.long { font-size: clamp(13px, min(5.5vh, 2.6vw), 36px); } /* 1:30:00: smaller, the clock is not the point */
 .m-clock.limit::before { content: '⏳ '; font-size: 0.7em; }
@@ -352,40 +363,38 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .mic[data-state="off"] { opacity: 0.55; }
 .mic[data-state="off"]::before { content: ''; position: absolute; left: 50%; top: 4px; bottom: 4px; width: 3px; margin-left: -1.5px; background: var(--red); border-radius: 2px; transform: rotate(45deg); }
 .mic[data-state="error"]::after, .mic[data-state="denied"]::after { background: var(--red); }
-.sets { border-collapse: collapse; font-weight: 800; font-size: clamp(15px, 6.5vh, 40px); font-variant-numeric: tabular-nums; }
+.sets { border-collapse: separate; border-spacing: 0; background: rgba(11, 21, 48, 0.9); border-radius: 10px; font-weight: 800; font-size: clamp(15px, 6.5vh, 40px); font-variant-numeric: tabular-nums; }
 .sets td { padding: 1px 8px; text-align: center; border-left: 1px solid rgba(255, 255, 255, 0.2); }
 .sets td:first-child { border-left: 0; }
 .sets .r td { color: #ff8a93; } .sets .b td { color: #4ade80; }
 .sets sup { font-size: 0.6em; }
 .m-badge { min-height: 1.3em; font-weight: 800; color: var(--gold); text-transform: uppercase; font-size: clamp(13px, 5.5vh, 34px); line-height: 1.1; text-align: center; }
-.centre .bolo-wrap { width: min(70%, 13vh, 84px); width: min(70%, 13svh, 84px); flex: 0 1 auto; cursor: pointer; } /* svh: the height left by the browser bars */
+.m-badge { position: relative; z-index: 3; } /* over Bolo's hair when he is powered up */
+.m-badge:not(:empty) { background: rgba(11, 21, 48, 0.9); border-radius: 10px; padding: 2px 8px; }
+.centre .bolo-wrap { width: min(100%, 24vh, 150px); width: min(100%, 24svh, 150px); flex: 0 1 auto; cursor: pointer; } /* svh: the height left by the browser bars */
 .m-bubble {
   font-size: clamp(11px, 3.4vh, 15px); font-weight: 700; text-align: center; background: #fff; color: #12203d; border-radius: 12px;
   padding: 0; border: solid #fff; border-width: 4px 8px; /* a border, not padding: the cut-off 3rd line showed through the padding */ max-width: 100%; opacity: 0; transition: opacity 0.3s; min-height: 1.6em;
-  flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; /* never under the buttons */
+  flex: none; pointer-events: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; /* never under the buttons */
 }
+.centre > .m-bubble { pointer-events: none; }
 .m-bubble.show { opacity: 1; animation: fadeout 6s forwards; }
 @keyframes fadeout { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
-/* The one button that matters mid-point: a big gold undo. Everything else lives behind ••• */
-.c-tools { position: relative; z-index: 3; display: flex; flex-direction: column; gap: clamp(4px, 1.2vh, 10px); width: 100%; }
-.undo-big {
-  border: 0; border-radius: clamp(14px, 3.5vh, 26px); cursor: pointer; width: 100%;
-  padding: clamp(6px, 2vh, 18px) 4px clamp(4px, 1.4vh, 12px); display: flex; flex-direction: column; align-items: center; gap: 0;
-  color: #1a1400; background: linear-gradient(180deg, #ffe066, var(--gold) 55%, #e6a800);
-  box-shadow: 0 0 0 2px #f4f6fb, 0 clamp(3px, 0.9vh, 7px) 0 2px #a87a00, 0 8px 18px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.6);
-  transition: transform 0.08s, box-shadow 0.08s;
+/* Undo and ••• are two quiet outlined buttons side by side: the room they leave goes to Bolo. */
+.c-tools { position: relative; z-index: 3; display: flex; justify-content: center; gap: 6px; width: 100%; padding: 0 4px; }
+.undo-big, .more {
+  border: 2px solid #f4f6fb; border-radius: 999px; background: rgba(11, 21, 48, 0.75); color: #fff; cursor: pointer;
+  height: clamp(32px, 11vh, 48px); padding: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
 }
 .ic { width: 1em; height: 1em; display: block; flex: none; }
-.undo-big span { font-size: clamp(26px, 10vh, 68px); line-height: 1; }
+.undo-big { flex: 1 1 0; min-width: 0; }
+.undo-big span { font-size: clamp(18px, 6.5vh, 28px); line-height: 1; }
 .undo-big .ic { stroke-width: 2.6; }
-.undo-big small { font-size: clamp(10px, 3.4vh, 20px); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
-.undo-big:active { transform: translateY(clamp(3px, 0.9vh, 7px)); box-shadow: 0 0 0 2px #f4f6fb, 0 0 0 2px #a87a00, 0 4px 10px rgba(0, 0, 0, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.6); }
-.undo-big:disabled { filter: grayscale(1) brightness(0.55); box-shadow: none; cursor: default; }
-.more {
-  border: 2px solid #f4f6fb; border-radius: 999px; background: rgba(11, 21, 48, 0.75); color: #fff; cursor: pointer;
-  font-size: clamp(14px, 4.4vh, 24px); padding: clamp(3px, 0.9vh, 8px) 0; opacity: 0.85; display: flex; justify-content: center;
-}
-.more[aria-expanded="true"] { background: #fff; color: #0b1530; opacity: 1; }
+.undo-big small { display: none; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+.undo-big:active { background: #fff; color: #0b1530; }
+.undo-big:disabled { opacity: 0.4; cursor: default; }
+.more { flex: none; aspect-ratio: 1; font-size: clamp(14px, 4.4vh, 22px); }
+.more[aria-expanded="true"] { background: #fff; color: #0b1530; }
 .c-menu {
   position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 4; display: grid; gap: 6px; padding: 8px;
   background: #1a2a52; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 18px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
@@ -430,28 +439,32 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .chip.c-red { border-color: var(--red); } .chip.c-blue { border-color: var(--blue); }
 .chip.on.c-red { background: var(--red); } .chip.on.c-blue { background: var(--blue); }
 
-/* Portrait fallback: red on top, the centre strip in the middle, blue below. */
+/* Portrait fallback: one half on top, the strip with the clock, Bolo and the buttons in the middle (in the two
+   halves' colours, no dark band), the other half below. */
 @media (orientation: portrait) {
   .board { grid-template-columns: 1fr; grid-template-rows: 1fr auto 1fr; }
+  .half:first-child, .half:last-child { grid-column: 1; grid-row: auto; padding: var(--pad); }
+  .h-red + .centre { --c-a: var(--half-red-dark); --c-b: var(--half-green-dark); }
+  .h-blue + .centre { --c-a: var(--half-green-dark); --c-b: var(--half-red-dark); }
+  .centre::before { left: 0; right: 0; top: 50%; bottom: auto; width: auto; height: 3px; margin: -1.5px 0 0; }
   .h-points { font-size: clamp(72px, 34vw, 200px); }
   .h-name { font-size: clamp(14px, 5vw, 24px); }
   .h-games { font-size: clamp(20px, 12vw, 56px); }
   .h-serve { font-size: clamp(14px, 5vw, 26px); }
-  .centre { --net-dir: 180deg; display: grid; grid-template-columns: 70px 1fr; grid-template-areas: 'bolo top' 'bolo sets' 'bolo badge' 'tools tools' 'bubble bubble' 'hint hint'; align-items: center; gap: 4px 10px; padding: 6px 10px; }
-  .c-top { grid-area: top; align-self: center; justify-self: start; margin: 0; padding: 2px 12px; border-radius: 999px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); } .sets { grid-area: sets; } .m-badge { grid-area: badge; text-align: left; }
-  .centre .bolo-wrap { grid-area: bolo; width: 70px; padding-top: 14px; }
-  .centre .bolo-wrap::before { display: none; } /* the hollow would spill onto the half above */
+  .centre { grid-column: 1; grid-row: auto; width: auto; justify-self: stretch; pointer-events: auto; background: linear-gradient(180deg, var(--c-a) 50%, var(--c-b) 50%); display: grid; grid-template-columns: 84px 1fr; grid-template-areas: 'bolo top' 'bolo sets' 'bolo badge' 'tools tools' 'bubble bubble' 'hint hint'; align-items: center; gap: 4px 10px; padding: 6px 10px; }
+  .c-top { grid-area: top; align-self: center; justify-self: start; padding: 2px 12px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); } .sets { grid-area: sets; justify-self: start; } .m-badge { grid-area: badge; justify-self: start; text-align: left; }
+  .centre .bolo-wrap { grid-area: bolo; width: 84px; padding-top: 14px; }
   .centre .bolo-wrap.powered { transform: scale(1.12); transform-origin: 30% 60%; }
   .h-streak { flex-direction: row; gap: 0.25em; font-size: clamp(16px, 6vw, 30px); }
   .c-tools { grid-area: tools; }
   .m-bubble { grid-area: bubble; }
   .m-clock { font-size: 24px; }
-  .c-tools { flex-direction: row; }
-  .undo-big { flex-direction: row; justify-content: center; gap: 10px; padding: 10px; }
-  .undo-big span { font-size: 28px; } .undo-big small { font-size: 16px; }
-  .more { width: 64px; flex: none; font-size: 18px; }
+  .c-tools { padding: 0; }
+  .undo-big, .more { height: 44px; }
+  .undo-big span { font-size: 22px; } .undo-big small { display: block; font-size: 14px; }
+  .more { font-size: 18px; }
   .c-menu { grid-template-columns: 1fr 1fr; }
-  .rotate-hint { display: block; grid-area: hint; margin: 0; text-align: center; font-size: 12px; opacity: 0.7; }
+  .rotate-hint { display: block; grid-area: hint; margin: 0; justify-self: center; padding: 1px 10px; border-radius: 999px; background: rgba(11, 21, 48, 0.75); text-align: center; font-size: 12px; }
 }
 .muted { color: var(--muted); font-weight: 500; }
 
@@ -507,7 +520,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .s-title.c-red { color: #ff6b76; } .s-title.c-blue { color: #4ade80; }
 .s-teams { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2vw; width: min(100%, 1100px); }
 .s-team { display: flex; flex-direction: column; align-items: center; border-radius: 3vh; padding: 0.5vh 1vw; border: clamp(4px, 1.2vh, 12px) solid transparent; }
-.s-team.c-red { background: var(--red); } .s-team.c-blue { background: var(--blue); }
+.s-team.c-red { background: var(--half-red); } .s-team.c-blue { background: var(--half-green); color: var(--half-ink); }
 .s-team.won { border-color: #fff; }
 .s-team small { font-family: Bungee, Rubik, sans-serif; font-size: clamp(14px, 5vh, 40px); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .s-team b { font-size: clamp(64px, 40vh, 380px); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -533,7 +546,6 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 }
 :root[data-sport="pingpong"][data-theme="dark"] { --bg: #1e130b; --bg2: #352010; --card: #3a2614; --line: #5c3b1d; --muted: #d4b498; }
 :root[data-sport="pingpong"] .match { background: #10131c; }
-:root[data-sport="pingpong"] .centre { --net-bg: #10131c; }
 .sport { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; margin: 4px 0 6px; background: var(--card); border: 2px solid var(--line); border-radius: 18px; }
 .sport button {
   display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 13px; padding: 12px 8px; cursor: pointer;
