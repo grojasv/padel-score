@@ -275,7 +275,8 @@ await test('What\'s new: the footer leads to it, a dot for news not seen, the ch
   const news = JSON.parse(await readFile(join(root, 'data/news.json'), 'utf8'));
   const VERSION = (await readFile(join(root, 'app.js'), 'utf8')).match(/const VERSION = '([^']+)'/)[1];
   const ver = page.locator('.foot .ver a[href="#/news"]');
-  assert.equal((await ver.innerText()).trim(), `Padel Score v${VERSION} · Novedades`);
+  assert.equal((await ver.innerText()).trim(), 'Novedades');
+  assert.equal((await page.locator('.foot .ver').innerText()).trim(), `Padel Score v${VERSION} · Novedades · RV Labs`, 'the footer line');
   assert.equal(await page.locator('.foot .dot').count(), 1, 'a player from before this page (saved settings) sees the dot');
   await ver.click();
   await page.locator('.news li').first().waitFor();
