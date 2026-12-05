@@ -28,6 +28,7 @@ Decisions taken with Guille on 2026-11-06 in the planning session. The shell is 
 - `mascot.js`: Bolo as SVG (`Bolo.svg(mood)`, `Bolo.head()`), UMD.
 - `fx.js`: effects that never block a tap (`pointer-events: none`): `Fx.buzz`, `Fx.confetti(team, n)`, `Fx.courtIntro` at match start, `Fx.card` / `Fx.share` (the 1080×1080 result image). All motion is off under `prefers-reduced-motion`.
 - `data/lines.json`: Bolo's line pools (ES/CA/EN).
+- `data/news.json`: What's new for players (ES/CA/EN), shown at `#/news` from the footer, with the technical `CHANGELOG.md` at `#/changelog`. An entry only when a player would notice the change.
 - `scripts/test-scoring.mjs` and `scripts/test-voice.mjs`: node tests for the engine and the command matcher. `scripts/validate.mjs`: checks `lines.json` (3 languages, word limit). `scripts/test-browser.mjs`: real matches in Chromium at the 4 phone sizes. `scripts/make-icons.mjs`.
 
 ## Main screen (hub)

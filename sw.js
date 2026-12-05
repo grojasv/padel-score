@@ -3,9 +3,10 @@
 // GitHub Pages sends max-age=600, so fetches use cache: 'no-cache' and a new release shows on the next open.
 // CACHE is named after the version (checked by scripts/validate.mjs). Each release changes this file, so the
 // browser installs the new worker, which takes over at once and deletes every older cache.
-const CACHE = 'padel-score-0.12.4';
+const CACHE = 'padel-score-0.13.0';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'match.js', 'scoring.js', 'pingpong.js', 'voice.js', 'mascot.js', 'fx.js', 'manifest.webmanifest',
-  'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'data/lines.json'];
+  'CHANGELOG.md',
+  'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'data/lines.json', 'data/news.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

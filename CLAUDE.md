@@ -10,7 +10,7 @@ Phone scoreboard for padel and tennis, run by Bolo (a padel ball mascot) with vo
 - `match.js`: the scoreboard, undo/edit, clock, voice out. `voice.js`: speech recognition and command matching.
 - `fx.js`: effects that never block a tap: vibration, confetti, the court drawn at match start, the share card (canvas). All motion is off under `prefers-reduced-motion`.
 - `mascot.js`: Bolo as SVG (UMD, reused by `scripts/make-icons.mjs`). Original design: no third-party character names or references anywhere.
-- `data/lines.json`: Bolo's lines.
+- `data/lines.json`: Bolo's lines. `data/news.json`: What's new for players (`#/news`, from the footer), in Bolo's voice; add an entry only when a player would notice. `validate.mjs` checks it.
 
 ## Rules
 - **ES is the source language.** CA and EN are translations. Every user-facing string has all 3.

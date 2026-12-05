@@ -1,9 +1,9 @@
 // Padel Score: the hub (Bolo, new match, setup, history) and the shell (languages, install, footer).
 // No build step. The scoreboard lives in match.js, the rules in scoring.js, voice input in voice.js, Bolo in mascot.js.
 (() => {
-  const VERSION = '0.12.4'; // keep in sync with CHANGELOG.md
+  const VERSION = '0.13.0'; // keep in sync with CHANGELOG.md
   const LANGS = ['es', 'ca', 'en'];
-  const KEY = { lang: 'padel-score.lang', setup: 'padel-score.setup', current: 'padel-score.current', log: 'padel-score.log' };
+  const KEY = { lang: 'padel-score.lang', setup: 'padel-score.setup', current: 'padel-score.current', log: 'padel-score.log', news: 'padel-score.newsSeen' };
 
   const TEXT = {
     newMatch: { es: 'Nuevo partido', ca: 'Partit nou', en: 'New match' },
@@ -88,6 +88,9 @@
     ppFormat: { es: 'Juegos a 11, con 2 de diferencia. El saque cambia cada 2 puntos, y cada punto desde 10-10. Se cambia de lado tras cada juego y a los 5 puntos del último. El juego corto es a 6: saque cada punto desde 5-5 y cambio de lado a los 3.', ca: 'Jocs a 11, amb 2 de diferència. El servei canvia cada 2 punts, i cada punt des del 10-10. Es canvia de costat després de cada joc i als 5 punts de l’últim. El joc curt és a 6: servei cada punt des del 5-5 i canvi de costat als 3.', en: 'Games to 11, win by 2. Serve changes every 2 points, and every point from 10-10. Ends change after each game and at 5 points in the last one. The short game is to 6: serve every point from 5-5, change ends at 3.' },
     hello: { es: '¡Hola! Soy Bolo. ¿Echamos un partido?', ca: 'Hola! Soc en Bolo. Fem un partit?', en: 'Hi! I’m Bolo. Fancy a match?' },
     loadError: { es: 'No se han podido cargar los datos.', ca: 'No s’han pogut carregar les dades.', en: 'Couldn’t load the data.' },
+    news: { es: 'Novedades', ca: 'Novetats', en: 'What’s new' },
+    newsHello: { es: '¡Mira lo que he aprendido últimamente!', ca: 'Mira què he après últimament!', en: 'Look what I’ve learned lately!' },
+    changelog: { es: 'Registro técnico de cambios', ca: 'Registre tècnic de canvis', en: 'Technical changelog' },
   };
 
   const DEFAULT_SETUP = {
@@ -122,7 +125,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const $ = (id) => document.getElementById(id);
   const view = $('view'), matchEl = $('match'), foot = $('foot');
-  let lines = {};
+  let lines = {}, news = [];
   let match = null, heroTimer = null;
   const Fx = window.Fx;
 
@@ -134,6 +137,7 @@
   };
   const current = () => { const c = readJSON(KEY.current, null); return c && c.state && !c.state.finished ? c : null; };
   const readLog = () => readJSON(KEY.log, []);
+  const dayFmt = (iso) => new Intl.DateTimeFormat({ es: 'es-ES', ca: 'ca-ES', en: 'en-GB' }[lang], { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${iso}T12:00`));
   const dateFmt = (ms) => new Intl.DateTimeFormat({ es: 'es-ES', ca: 'ca-ES', en: 'en-GB' }[lang], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
   const teamName = (setup, team) => {
     const n = (setup.names?.[team] || []).slice(0, setup.mode === 'singles' ? 1 : 2).filter(Boolean);
@@ -459,6 +463,48 @@
     if (c?.state?.finished && location.hash !== '#/match') logMatch(c);
   }
 
+  // ---------- What's new (data/news.json, for players) and the technical changelog (CHANGELOG.md) ----------
+  // News the player has not seen yet get a dot in the footer. A new player has seen everything; a player from before
+  // this page gets its newest entry (the page itself) as news.
+  const latestNews = () => news.reduce((m, n) => Math.max(m, n.id), 0);
+  const unseenNews = () => latestNews() > (Number(store.get(KEY.news)) || 0);
+  function renderNews() {
+    applySport(loadSetup().sport);
+    store.set(KEY.news, String(latestNews()));
+    renderFoot();
+    view.innerHTML = `
+      <a class="back" href="#/">${esc(t(TEXT.back))}</a>
+      <section class="hero news-hero">
+        <div class="bolo-wrap idle">${Bolo.svg('cheer')}</div>
+        <div class="bubble">${esc(t(TEXT.newsHello))}</div>
+      </section>
+      <h2 class="sec">${esc(t(TEXT.news))}</h2>
+      <ul class="news">${news.map((n) => `<li><span class="news-emoji" aria-hidden="true">${esc(n.emoji)}</span>
+        <div><small>v${esc(n.version)} · ${esc(dayFmt(n.date))}</small><p>${esc(t(n.text))}</p></div></li>`).join('')}</ul>
+      <p class="news-more"><a href="#/changelog">${esc(t(TEXT.changelog))}</a></p>`;
+  }
+  // A very small Markdown subset for CHANGELOG.md: headings, bullets, bold, code, links (as text).
+  function md(src) {
+    const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/\[(.+?)\]\((https?:[^)]+)\)/g, '$1');
+    let html = '', inList = false;
+    for (const l of src.split('\n')) {
+      const li = l.match(/^\s*- (.*)/);
+      if (li) { html += `${inList ? '' : '<ul>'}<li>${inline(li[1])}</li>`; inList = true; continue; }
+      if (inList) { html += '</ul>'; inList = false; }
+      const h = l.match(/^(#{1,3}) (.*)/);
+      if (h) html += `<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`;
+      else if (l.trim()) html += `<p>${inline(l)}</p>`;
+    }
+    return html + (inList ? '</ul>' : '');
+  }
+  function renderChangelog() {
+    applySport(loadSetup().sport);
+    view.innerHTML = `<a class="back" href="#/news">${esc(t(TEXT.back))}</a><article class="card prose" id="clog"><p class="muted">…</p></article>`;
+    fetch('CHANGELOG.md', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then((text) => { if ($('clog')) $('clog').innerHTML = md(text); })
+      .catch(() => { if ($('clog')) $('clog').innerHTML = `<p>${esc(t(TEXT.loadError))}</p>`; });
+  }
+
   function closeMatch() {
     if (match) { match.close(); match = null; }
     matchEl.hidden = true; matchEl.innerHTML = '';
@@ -472,7 +518,8 @@
     if (reloadPending) { location.reload(); return; } // a new version arrived during the match or the setup
     closeMatch();
     logLeftover();
-    if (r === 'setup') renderSetup(); else if (r === 'settings') renderSettings(); else renderHub();
+    if (r === 'setup') renderSetup(); else if (r === 'settings') renderSettings();
+    else if (r === 'news') renderNews(); else if (r === 'changelog') renderChangelog(); else renderHub();
     window.scrollTo(0, 0);
   }
 
@@ -482,7 +529,7 @@
   function renderFoot() {
     foot.innerHTML = `${standalone ? '' : `<button class="btn small" id="installBtn" type="button">📲 ${esc(t(TEXT.install))}</button>
       <p class="install-help" id="installHelp" hidden>${esc(t(TEXT.installOther))}</p>`}
-      <p class="ver">Padel Score v${VERSION} · <a href="https://rvlabs.app/">RV Labs</a></p>`;
+      <p class="ver"><a href="#/news">Padel Score v${VERSION} · ${esc(t(TEXT.news))}${unseenNews() ? '<i class="dot" aria-hidden="true"></i>' : ''}</a> · <a href="https://rvlabs.app/">RV Labs</a></p>`;
     $('installBtn')?.addEventListener('click', async () => {
       if (!installEvent) { $('installHelp').hidden = !$('installHelp').hidden; return; }
       installEvent.prompt();
@@ -526,6 +573,10 @@
     });
   }
 
-  fetch('data/lines.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
-    .then((l) => { lines = l; playIntro(); setLang(lang); });
+  const getJSON = (file, fallback) => fetch(file, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : fallback)).catch(() => fallback);
+  Promise.all([getJSON('data/lines.json', {}), getJSON('data/news.json', [])]).then(([l, n]) => {
+    lines = l; news = Array.isArray(n) ? n : [];
+    if (news.length && store.get(KEY.news) == null) store.set(KEY.news, String(store.get(KEY.setup) || store.get(KEY.log) ? latestNews() - 1 : latestNews()));
+    playIntro(); setLang(lang);
+  });
 })();
