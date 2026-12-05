@@ -17,7 +17,7 @@
 ## What it does
 
 - **Score by voice or by tap.** Say "rojo" or "verde", or tap that half of the screen.
-- **Bolo calls the score** like an umpire, with set point, match point and change of ends.
+- **Bolo, the Rally Fighter,** calls the score like an umpire, including set point, match point and change of ends. At Golden Point, his hair turns bright yellow and spikes up.
 - **Your rules.** Doubles or singles, golden point, advantage or star point, and a super tie-break or a full third set.
 - **Court time limit.** Bolo warns at 5 minutes and at 1 minute, then the current game is the last one.
 - **Ping pong too**, with an orange Bolo.
