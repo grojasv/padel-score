@@ -541,6 +541,8 @@ await test('backup: export, wipe, import: everything is back; another app\'s fil
   await (await import('node:fs/promises')).writeFile(other, JSON.stringify({ ...backup, app: 'gym-coach', data: { log: [] } }));
   await page.goto(`${URL_}#/settings`);
   await page.locator('#backupBox input[type=file]').setInputFiles(other);
+  // The file is read asynchronously: wait for the message (a slow runner read it while still empty).
+  await page.waitForFunction(() => /gym-coach/.test(document.querySelector('#backupBox .kit-bk-msg')?.innerText || ''), null, { timeout: 5000 }).catch(() => {});
   assert.match(await page.locator('#backupBox .kit-bk-msg').innerText(), /gym-coach/);
   assert.equal(await page.locator('.kit-bk-yes').count(), 0, 'no confirmation for another app\'s file');
   assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('padel-score.log'))).length, 3);
