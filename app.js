@@ -1,9 +1,16 @@
 // Padel Score: the hub (Bolo, new match, setup, history) and the shell (languages, install, footer).
 // No build step. The scoreboard lives in match.js, the rules in scoring.js, voice input in voice.js, Bolo in mascot.js.
+// The shared parts run on the RV Labs kit (kit/, never edited here; docs/KIT.md in rvlabs-skeleton): languages, the footer
+// with the install button, What's new and the changelog, updates, backup (in Ajustes), costumes and secrets.
 (() => {
-  const VERSION = '0.14.0'; // keep in sync with CHANGELOG.md
+  const VERSION = '0.15.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
+  const ID = 'padel-score';
+  const STORE = 'padel-score'; // the storage prefix: every key is padel-score.<key>
+  const NAME = 'Padel Score';
   const LANGS = ['es', 'ca', 'en'];
-  const KEY = { lang: 'padel-score.lang', setup: 'padel-score.setup', current: 'padel-score.current', log: 'padel-score.log', news: 'padel-score.newsSeen' };
+  const KEY = { setup: `${STORE}.setup`, current: `${STORE}.current`, log: `${STORE}.log` };
+  Kit.config({ id: ID, name: NAME, version: VERSION, prefix: STORE });
 
   const TEXT = {
     newMatch: { es: 'Nuevo partido', ca: 'Partit nou', en: 'New match' },
@@ -75,8 +82,6 @@
     replaceAsk: { es: 'Hay un partido a medias. ¿Empezar uno nuevo y descartarlo?', ca: 'Hi ha un partit a mitges. Vols començar-ne un de nou i descartar-lo?', en: 'There is a match in progress. Start a new one and discard it?' },
     won: { es: 'gana', ca: 'guanya', en: 'wins' },
     drawn: { es: 'Empate', ca: 'Empat', en: 'Draw' },
-    install: { es: 'Instala la app', ca: 'Instal·la l’app', en: 'Install the app' },
-    installOther: { es: 'Abre el menú del navegador (⋮) y elige «Instalar aplicación».', ca: 'Obre el menú del navegador (⋮) i tria «Instal·la l’aplicació».', en: 'Open the browser menu (⋮) and choose “Install app”.' },
     padel: { es: 'Pádel', ca: 'Pàdel', en: 'Padel' },
     pingpong: { es: 'Ping pong', ca: 'Ping-pong', en: 'Ping pong' },
     sport: { es: 'Deporte', ca: 'Esport', en: 'Sport' },
@@ -119,13 +124,17 @@
     del(k) { try { localStorage.removeItem(k); } catch { /* private mode */ } },
   };
   const readJSON = (k, fb) => { try { return JSON.parse(store.get(k)) ?? fb; } catch { return fb; } };
-  const guess = (navigator.language || '').slice(0, 2);
-  let lang = LANGS.includes(store.get(KEY.lang)) ? store.get(KEY.lang) : LANGS.includes(guess) ? guess : 'es';
-  const t = (o) => (o && (o[lang] ?? o.es)) || '';
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // The kit's keys (lang, newsSeen, backupAt) live under the same prefix, through Kit.store.
+  const kitStore = Kit.store(STORE);
+  // Languages (the kit): the saved choice, else the phone's language, else Spanish.
+  const L = Kit.i18n({ langs: LANGS, store: kitStore });
+  let lang = L.lang;
+  const t = (o) => (o ? L.t(o) : '');
+  const esc = Kit.esc;
   const $ = (id) => document.getElementById(id);
   const view = $('view'), matchEl = $('match'), foot = $('foot');
-  let lines = {}, news = [];
+  let lines = {};
+  let news = Kit.news.create({ items: [], store: kitStore }); // What's new: filled once data/news.json is in
   let match = null, heroTimer = null;
   const Fx = window.Fx;
 
@@ -137,7 +146,6 @@
   };
   const current = () => { const c = readJSON(KEY.current, null); return c && c.state && !c.state.finished ? c : null; };
   const readLog = () => readJSON(KEY.log, []);
-  const dayFmt = (iso) => new Intl.DateTimeFormat({ es: 'es-ES', ca: 'ca-ES', en: 'en-GB' }[lang], { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${iso}T12:00`));
   const dateFmt = (ms) => new Intl.DateTimeFormat({ es: 'es-ES', ca: 'ca-ES', en: 'en-GB' }[lang], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
   const teamName = (setup, team) => {
     const n = (setup.names?.[team] || []).slice(0, setup.mode === 'singles' ? 1 : 2).filter(Boolean);
@@ -463,15 +471,13 @@
     if (c?.state?.finished && location.hash !== '#/match') logMatch(c);
   }
 
-  // ---------- What's new (data/news.json, for players) and the technical changelog (CHANGELOG.md) ----------
+  // ---------- What's new (data/news.json, for players) and the technical changelog (CHANGELOG.md): the kit ----------
   // News the player has not seen yet get a dot in the footer. A new player has seen everything; a player from before
-  // this page gets its newest entry (the page itself) as news.
-  const latestNews = () => news.reduce((m, n) => Math.max(m, n.id), 0);
-  const unseenNews = () => latestNews() > (Number(store.get(KEY.news)) || 0);
+  // What's new existed (saved settings or history) gets its newest entry as news. The page keeps Bolo and his bubble.
   function renderNews() {
     applySport(loadSetup().sport);
-    store.set(KEY.news, String(latestNews()));
-    renderFoot();
+    news.markSeen();
+    footer.render();
     view.innerHTML = `
       <a class="back" href="#/">${esc(t(TEXT.back))}</a>
       <section class="hero news-hero">
@@ -479,30 +485,12 @@
         <div class="bubble">${esc(t(TEXT.newsHello))}</div>
       </section>
       <h2 class="sec">${esc(t(TEXT.news))}</h2>
-      <ul class="news">${news.map((n) => `<li><span class="news-emoji" aria-hidden="true">${esc(n.emoji)}</span>
-        <div><small>v${esc(n.version)} · ${esc(dayFmt(n.date))}</small><p>${esc(t(n.text))}</p></div></li>`).join('')}</ul>
+      ${news.list()}
       <p class="news-more"><a href="#/changelog">${esc(t(TEXT.changelog))}</a></p>`;
-  }
-  // A very small Markdown subset for CHANGELOG.md: headings, bullets, bold, code, links (as text).
-  function md(src) {
-    const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/\[(.+?)\]\((https?:[^)]+)\)/g, '$1');
-    let html = '', inList = false;
-    for (const l of src.split('\n')) {
-      const li = l.match(/^\s*- (.*)/);
-      if (li) { html += `${inList ? '' : '<ul>'}<li>${inline(li[1])}</li>`; inList = true; continue; }
-      if (inList) { html += '</ul>'; inList = false; }
-      const h = l.match(/^(#{1,3}) (.*)/);
-      if (h) html += `<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`;
-      else if (l.trim()) html += `<p>${inline(l)}</p>`;
-    }
-    return html + (inList ? '</ul>' : '');
   }
   function renderChangelog() {
     applySport(loadSetup().sport);
-    view.innerHTML = `<a class="back" href="#/news">${esc(t(TEXT.back))}</a><article class="card prose" id="clog"><p class="muted">…</p></article>`;
-    fetch('CHANGELOG.md', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
-      .then((text) => { if ($('clog')) $('clog').innerHTML = md(text); })
-      .catch(() => { if ($('clog')) $('clog').innerHTML = `<p>${esc(t(TEXT.loadError))}</p>`; });
+    Kit.news.changelog(view, { url: 'CHANGELOG.md', back: '#/news' });
   }
 
   function closeMatch() {
@@ -515,68 +503,37 @@
     const r = location.hash.replace(/^#\/?/, '');
     if (r === 'match') { if (!match) openMatch(); return; }
     setupDirty = false;
-    if (reloadPending) { location.reload(); return; } // a new version arrived during the match or the setup
     closeMatch();
+    if (Kit.update.apply()) return; // a new version arrived during the match or the setup: it reloads now
     logLeftover();
     if (r === 'setup') renderSetup(); else if (r === 'settings') renderSettings();
     else if (r === 'news') renderNews(); else if (r === 'changelog') renderChangelog(); else renderHub();
     window.scrollTo(0, 0);
   }
 
-  // ---------- shell (from gym-coach) ----------
-  let installEvent = null;
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  function renderFoot() {
-    foot.innerHTML = `${standalone ? '' : `<button class="btn small" id="installBtn" type="button">📲 ${esc(t(TEXT.install))}</button>
-      <p class="install-help" id="installHelp" hidden>${esc(t(TEXT.installOther))}</p>`}
-      <p class="ver"><a href="#/news">Padel Score v${VERSION} · ${esc(t(TEXT.news))}${unseenNews() ? '<i class="dot" aria-hidden="true"></i>' : ''}</a> · <a href="https://rvlabs.app/">RV Labs</a></p>`;
-    $('installBtn')?.addEventListener('click', async () => {
-      if (!installEvent) { $('installHelp').hidden = !$('installHelp').hidden; return; }
-      installEvent.prompt();
-      await installEvent.userChoice;
-      installEvent = null;
-    });
-  }
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; });
-
-  function setLang(next) {
+  // ---------- shell (the kit): footer with the install button, languages, updates ----------
+  // The footer: «Padel Score v0.15.0 · Novedades • · RV Labs», with the install button and its help above it
+  // (the iPhone steps on an iPhone). The version is plain text: a long press on it starts Bolo's party (secrets).
+  Kit.strings({ loadError: TEXT.loadError });
+  const footer = Kit.footer.mount(foot, { name: NAME, version: VERSION, news: { href: '#/news', unseen: () => news.unseen() }, more: false, installClass: 'btn small' });
+  L.switcher(document.querySelector('.langs'));
+  L.onChange((next) => {
     lang = next;
-    store.set(KEY.lang, next);
-    document.documentElement.lang = next;
-    document.querySelectorAll('.langs button').forEach((b) => b.classList.toggle('active', b.dataset.lang === next));
-    renderFoot();
+    footer.render();
     if (match) match.rerender(); else route();
-  }
-  document.querySelector('.langs').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-lang]');
-    if (b) setLang(b.dataset.lang);
   });
   window.addEventListener('hashchange', route);
-  // Updates: the browser checks sw.js on every open, and we check again whenever the app comes back to the screen
-  // (an installed app resumed from the background never reloads by itself). When a new version takes over, the
-  // page reloads once to run the new code, but never while the app is busy: a match on the scoreboard, or names typed
-  // on the new-match screen and not yet started. It waits until you leave that screen (route() reloads then).
-  let reloadPending = false, setupDirty = false;
-  const busy = () => !!match || setupDirty;
-  if ('serviceWorker' in navigator) {
-    let hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register('sw.js').then((reg) => {
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
-    }).catch(() => { /* offline cache is optional */ });
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      // The first install claims a page that was running without a worker: the code is the same, so no reload. Only that
-      // first change is skipped: a release that comes out while this page is still open must reload it too.
-      if (!hadController) { hadController = true; return; }
-      if (reloadPending) return;
-      reloadPending = true;
-      if (!busy()) location.reload();
-    });
-  }
+  // Updates (the kit): it checks again whenever the app comes back to the screen (an installed app resumed from the
+  // background never reloads by itself). When a new version takes over, the page reloads once to run the new code, but
+  // never while the app is busy: a match on the scoreboard, or names typed on the new-match screen and not yet started.
+  // It waits until you leave that screen (route() calls Kit.update.apply()).
+  let setupDirty = false;
+  Kit.update.start({ isBusy: () => !!match || setupDirty });
 
   const getJSON = (file, fallback) => fetch(file, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : fallback)).catch(() => fallback);
   Promise.all([getJSON('data/lines.json', {}), getJSON('data/news.json', [])]).then(([l, n]) => {
-    lines = l; news = Array.isArray(n) ? n : [];
-    if (news.length && store.get(KEY.news) == null) store.set(KEY.news, String(store.get(KEY.setup) || store.get(KEY.log) ? latestNews() - 1 : latestNews()));
-    playIntro(); setLang(lang);
+    lines = l;
+    news = Kit.news.create({ items: Array.isArray(n) ? n : [], store: kitStore, returning: () => !!(store.get(KEY.setup) || store.get(KEY.log)) });
+    playIntro(); L.set(L.lang);
   });
 })();

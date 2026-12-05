@@ -2,6 +2,11 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.15.0] - 2026-12-05
+### Changed
+- **The shared parts run on the RV Labs kit** (`kit/`, a checked copy from rvlabs-skeleton): languages, the footer and the install button, What's new and the changelog, updates and the intro's decision. `app.json` says what the app is.
+- Service worker cache `padel-score-0.15.0`; the kit files and `app.json` are cached for offline use.
+
 ## [0.14.0] - 2026-12-05
 ### Changed
 - **The scoreboard has no dark band in the middle.** The two halves fill the screen and meet at a white line. The clock, the mic, the sets, Bolo, Deshacer and ••• float over that line, and a tap between them counts for the half below. Bolo drifts slowly over the line (not with reduced motion).
