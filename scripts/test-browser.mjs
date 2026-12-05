@@ -227,11 +227,13 @@ for (const [width, height] of [[360, 640], [640, 360]]) {
   });
 }
 await test('voice picker: fits Ajustes at 160 % text on the smallest phone', { width: 360, height: 640, text: 160 }, async (page) => {
+  // The phone lists one voice with the longest name a phone may have (Chrome on Linux has no voices at all).
+  await page.addInitScript(() => {
+    const v = { name: 'Microsoft Helena Online (Natural) - Spanish (Spain), a very long voice name', lang: 'es-ES', voiceURI: 'helena', localService: false, default: true };
+    Object.defineProperty(speechSynthesis, 'getVoices', { value: () => [v], configurable: true });
+  });
   await page.goto(`${URL_}#/settings`);
   await page.locator('#voicePick .kit-sp-pick').waitFor();
-  await page.evaluate(() => { // the longest voice name a phone may list
-    const o = document.createElement('option'); o.textContent = 'Microsoft Helena Online (Natural) - Spanish (Spain), a very long voice name'; document.querySelector('#voicePick .kit-sp-pick').append(o); o.selected = true;
-  });
   await fits(page, ['#voicePick', '#voicePick .kit-sp-pick', '#voicePick .kit-sp-try', 'fieldset'], 'Ajustes → Voz', { scrolls: true });
 });
 
