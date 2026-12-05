@@ -1,5 +1,16 @@
 [
   {
+    "id": 9,
+    "version": "0.16.2",
+    "date": "2026-12-05",
+    "emoji": "🎙️",
+    "text": {
+      "es": "¡Hablo un poco más rápido! Así canto el marcador con más chispa.",
+      "ca": "Parlo una mica més ràpid! En castellà canto el marcador amb més gràcia.",
+      "en": "I talk a little faster now! In Spanish I call the score with more bounce."
+    }
+  },
+  {
     "id": 8,
     "version": "0.16.0",
     "date": "2026-12-05",

@@ -2,6 +2,10 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.16.2] - 2026-12-05
+### Changed
+- **Bolo's voice is a bit quicker:** the Spanish clips are recorded again at 1.1× speed (`speech/config.json`, same Piper voice `es_ES-davefx-medium`), so he sounds livelier calling the score. Each RV Labs mascot now has its own voice.
+
 ## [0.16.1] - 2026-12-05
 ### Fixed
 - **Large text:** with the phone's text at 160 % the header (the name and the language switch) was about 23 px wider than the
