@@ -1,5 +1,5 @@
-// Plays real matches in a real browser (Chromium via Playwright): node scripts/test-browser.mjs
-// Needs `npm install` once. Real mouse taps (pointerdown and click, as a finger sends them), a fake speech
+// Plays real matches in a real browser (Google Chrome through playwright-core): node scripts/test-browser.mjs
+// Needs `npm install` once (dev tooling only) and Google Chrome. Real mouse taps (pointerdown and click, as a finger sends them), a fake speech
 // recognizer for the voice path, and a check that nothing is cut off at the sizes in CLAUDE.md.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
 let chromium;
-try { ({ chromium } = await import('playwright')); } catch { console.error('playwright is missing: run `npm install` first'); process.exit(1); }
+try { ({ chromium } = await import('playwright-core')); } catch { console.error('playwright-core is missing: run `npm install` first'); process.exit(1); }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
@@ -39,7 +39,7 @@ const fakeSpeech = () => {
 };
 const SETUP = { mode: 'singles', deuce: 'advantage', muted: true, voiceInput: true, timeLimit: 90, names: { red: ['', ''], blue: ['Maximiliano Fernández', ''] } }; // a long name: it must be cut, not push the layout
 
-const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 let passed = 0, failed = 0;
 async function test(name, { width, height, dark = false, setup = {} }, fn) {
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', locale: 'es-ES', hasTouch: true, permissions: ['microphone'], serviceWorkers: 'block' });
@@ -47,6 +47,8 @@ async function test(name, { width, height, dark = false, setup = {} }, fn) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(fakeSpeech);
+  // Google Chrome on a desktop has a share sheet (bundled Chromium had none). Take it away, so the share card is saved as a download.
+  await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined, configurable: true }); });
   await page.addInitScript((s) => { if (!localStorage.getItem('padel-score.setup')) localStorage.setItem('padel-score.setup', JSON.stringify(s)); }, { ...SETUP, ...setup });
   try {
     await fn(page);
@@ -229,6 +231,33 @@ await test('intro: skip, no replay, ?intro, reduced motion; RV Labs link in the 
   await page.locator('.hero').waitFor();
   assert.ok(!(await playing()), 'no intro with reduced motion, even with ?intro');
 });
+
+// ---------- the language switch, and the setup and settings screens, portrait ----------
+for (const [width, height] of [[320, 568], [390, 844]]) {
+  await test('languages: ES, CA, EN switch and stay; setup and settings open and fit', { width, height }, async (page) => {
+    await page.goto(`${URL_}#/`);
+    await page.locator('.hero').waitFor();
+    await page.waitForFunction(() => !document.documentElement.classList.contains('intro'), null, { timeout: 3000 });
+    const newMatch = page.locator('a[href="#/setup"]').first();
+    assert.match(await newMatch.innerText(), /Nuevo partido/, 'Spanish by default (es-ES browser)');
+    for (const [code, text] of [['ca', /Partit nou/], ['en', /New match/]]) {
+      await page.locator(`.langs button[data-lang=${code}]`).click();
+      assert.match(await newMatch.innerText(), text, `the hub is in ${code}`);
+      assert.equal(await page.evaluate(() => document.documentElement.lang), code);
+      assert.ok(await page.locator(`.langs button[data-lang=${code}].active`).count(), `${code} is marked active`);
+    }
+    await page.reload();
+    await page.locator('.hero').waitFor();
+    assert.match(await page.locator('a[href="#/setup"]').first().innerText(), /New match/, 'the language stays after a reload');
+    await fits(page, ['.btn', '.sec', '.brand', '.langs', '.hero', '.bubble'], 'hub in English', { scrolls: true });
+    await page.locator('a[href="#/setup"]').first().click();
+    await page.locator('#setupForm').waitFor();
+    await fits(page, ['#setupForm', '#setupForm .btn', '.back'], 'setup in English', { scrolls: true });
+    await page.goto(`${URL_}#/settings`);
+    await page.locator('.back').waitFor();
+    await fits(page, ['.back', '.btn', 'fieldset', 'label'], 'settings in English', { scrolls: true });
+  });
+}
 
 await browser.close();
 server.close();
