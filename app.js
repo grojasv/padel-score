@@ -278,6 +278,7 @@
       </form>`;
     const form = $('setupForm');
     form.addEventListener('input', (e) => {
+      setupDirty = true; // typed and not started yet: an update waits (see Updates)
       const m = e.target.name?.match(/^(red|blue)([01])$/);
       if (!m) return;
       const span = form.querySelector(`[data-fp="${m[1]}${m[2]}"]`);
@@ -468,7 +469,8 @@
   function route() {
     const r = location.hash.replace(/^#\/?/, '');
     if (r === 'match') { if (!match) openMatch(); return; }
-    if (reloadPending) { location.reload(); return; } // a new version arrived during the match
+    setupDirty = false;
+    if (reloadPending) { location.reload(); return; } // a new version arrived during the match or the setup
     closeMatch();
     logLeftover();
     if (r === 'setup') renderSetup(); else if (r === 'settings') renderSettings(); else renderHub();
@@ -506,16 +508,22 @@
   window.addEventListener('hashchange', route);
   // Updates: the browser checks sw.js on every open, and we check again whenever the app comes back to the screen
   // (an installed app resumed from the background never reloads by itself). When a new version takes over, the
-  // page reloads once to run the new code, but never in the middle of a match: it waits until you leave the scoreboard.
-  let reloadPending = false;
+  // page reloads once to run the new code, but never while the app is busy: a match on the scoreboard, or names typed
+  // on the new-match screen and not yet started. It waits until you leave that screen (route() reloads then).
+  let reloadPending = false, setupDirty = false;
+  const busy = () => !!match || setupDirty;
   if ('serviceWorker' in navigator) {
-    const hadController = !!navigator.serviceWorker.controller;
+    let hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then((reg) => {
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
     }).catch(() => { /* offline cache is optional */ });
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController) return; // first install: nothing old is running
-      if (match) reloadPending = true; else location.reload();
+      // The first install claims a page that was running without a worker: the code is the same, so no reload. Only that
+      // first change is skipped: a release that comes out while this page is still open must reload it too.
+      if (!hadController) { hadController = true; return; }
+      if (reloadPending) return;
+      reloadPending = true;
+      if (!busy()) location.reload();
     });
   }
 
