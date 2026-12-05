@@ -70,14 +70,16 @@ body.playing::before { display: none; }
 
 /* ---------- header ---------- */
 .top {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  /* With large text the name and the language switch no longer fit side by side: the switch drops to its own line,
+     on the right, and the name may break between its words, so the header is never wider than the screen. */
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
   padding: max(12px, env(safe-area-inset-top)) 16px 8px;
   max-width: 720px; margin: 0 auto;
 }
-.brand { white-space: nowrap; text-decoration: none; font-family: Bungee, Rubik, sans-serif; font-size: clamp(15px, 5vw, 22px); letter-spacing: 0.5px; }
+.brand { min-width: 0; text-decoration: none; font-family: Bungee, Rubik, sans-serif; font-size: clamp(15px, 5vw, 22px); letter-spacing: 0.5px; }
 .brand b { color: var(--court); font-weight: 400; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand b { color: var(--ball); } }
-.langs { flex-shrink: 0; display: flex; gap: 4px; background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: 3px; }
+.langs { flex-shrink: 0; margin-left: auto; display: flex; gap: 4px; background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: 3px; }
 .langs button { border: 0; background: none; padding: 5px 9px; border-radius: 999px; font-weight: 700; font-size: 13px; cursor: pointer; color: var(--muted); }
 .langs button.active { background: var(--court); color: #fff; }
 
@@ -154,8 +156,7 @@ main { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
 }
 
 /* ---------- intro: once per app open (app.js adds .intro to <html> for under 2 s; a tap removes it) ---------- */
-/* Until it starts, the <head> script in index.html hides the app (.intro-wait), so the hub never shows before it. */
-.intro-wait body > * { visibility: hidden; }
+/* Until it starts, the <head> script in index.html hides the app (kit-intro, kit.css), so the hub never shows before it. */
 .brand i { font-style: normal; display: inline-block; }
 .intro .brand i { animation: letter-in 0.4s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(var(--i) * 45ms); }
 .intro .hero .bolo-wrap { animation: drop-in 0.95s cubic-bezier(.3, .7, .4, 1) both; transform-origin: 50% 100%; }
@@ -262,10 +263,9 @@ form[data-mode="singles"] .p2 { display: none; }
 
 /* ---------- What's new (#/news) and the technical changelog (#/changelog) ---------- */
 .news-hero { grid-template-columns: clamp(84px, 26vw, 120px) 1fr; margin: 0 0 12px; }
-/* A seasonal hat (kit/season.js, app.json costume) rises above Bolo's box: room for it, so it never covers the sport
-   switch or ‹ Volver. Sunglasses (summer) stay inside the box. */
-:root[data-season]:not([data-season="summer"]) .hero { margin-top: calc(8px + clamp(40px, 16vw, 60px)); }
-:root[data-season]:not([data-season="summer"]) .news-hero { margin-top: clamp(18px, 8vw, 30px); }
+/* A seasonal hat (kit/season.js, app.json costume) rises above Bolo's box: the kit measures how far, so it never covers
+   the sport switch or ‹ Volver. Nothing on a day without a costume, or with sunglasses. */
+.hero .bolo-wrap { padding-top: var(--kit-hat-room-px, 0px); }
 .news-hero .bubble { font-size: 16px; }
 .news { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
 .news li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; padding: 12px; background: var(--card); border: 2px solid var(--line); border-left: 8px solid var(--court); border-radius: var(--radius); }
@@ -561,7 +561,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .setup h2 + fieldset, .setup > h2 { margin-top: 0; }
 
 /* The voice picker in Ajustes → Voz (drawn by kit/speech.js) */
-.voice-pick { display: grid; gap: 6px; margin: 4px 0 2px; min-width: 0; }
+.voice-pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 4px 0 2px; min-width: 0; }
 .voice-pick .kit-sp-hint { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.35; }
 .voice-pick .kit-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.voice-pick select { flex: 1 1 100%; width: 100%; min-width: 0; max-width: 100%; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line, currentColor); background: var(--card, transparent); color: inherit; }
+.voice-pick select { flex: 1 1 100%; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line, currentColor); background: var(--card, transparent); color: inherit; }

@@ -2,6 +2,23 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.16.1] - 2026-12-05
+### Fixed
+- **Large text:** with the phone's text at 160 % the header (the name and the language switch) was about 23 px wider than the
+  screen, so the browser zoomed the whole page out. The switch now drops to its own line on the right when they do not fit side by
+  side. The voice picker in Ajustes also stays inside the screen at that size.
+### Changed
+- The RV Labs kit goes from 1.1.0 to 1.2.0. With it, the app's own workarounds are gone:
+  - the room for a seasonal hat above Bolo is measured by the kit (`--kit-hat-room-px` on his holder), on the hub and What's new,
+    instead of a fixed margin;
+  - Bolo's cheer after a tap is drawn at once (the kit counts the 5 secret taps even when he is redrawn);
+  - the footer redraws itself on a language change; the app only redraws it for the news dot;
+  - the intro waits under the kit's own `kit-intro` class (kit.css hides the app), not an app class and rule.
+  The intro animation and the What's new page stay the app's: the intro animates the real hub (the name letter by letter, Bolo,
+  his bubble, the buttons), and What's new keeps Bolo and his bubble, which the kit's layer and page title cannot draw.
+- The phone test checks text at 160 % (was 130 %), and the costume test that the hat stays under the sport switch and ‹ Volver.
+- Service worker cache `padel-score-0.16.1`.
+
 ## [0.16.0] - 2026-12-05
 ### Added
 - **Bolo's Spanish voice is recorded.** Every Spanish line he says during a match (each score, game, set, tie-break, set point,

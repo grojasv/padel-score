@@ -3,7 +3,7 @@
 // The shared parts run on the RV Labs kit (kit/, never edited here; docs/KIT.md in rvlabs-skeleton): languages, the footer
 // with the install button, What's new and the changelog, updates, backup (in Ajustes), costumes and secrets.
 (() => {
-  const VERSION = '0.16.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.16.1'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'padel-score';
   const STORE = 'padel-score'; // the storage prefix: every key is padel-score.<key>
@@ -173,11 +173,13 @@
   // ---------- intro: once per app open, Bolo drops in and the hub pops into place (style.css, .intro) ----------
   // A tap skips it and still does what it was meant to do. Not shown with "reduce motion" or when a match is open.
   // ?intro in the URL plays it again (for testing and screenshots). The <head> script in index.html decides it before
-  // the first paint and hides the app (.intro-wait); it starts here, in the same frame as the hub is drawn.
+  // the first paint and hides the app (kit-intro, kit.css); it starts here, in the same frame as the hub is drawn.
+  // It stays the app's own: it animates the real hub (the name letter by letter, Bolo, his bubble, the buttons), which
+  // the kit's Kit.intro.play() cannot do (it draws a layer over the page or over one box).
   function playIntro() {
     const root = document.documentElement;
-    if (!root.classList.contains('intro-wait')) return; // not this time, or the safety timer already showed the app
-    root.classList.remove('intro-wait');
+    if (!Kit.intro.on) return; // not this time, or the safety timer already showed the app
+    root.classList.remove('kit-intro');
     const end = () => { root.classList.remove('intro'); document.removeEventListener('pointerdown', end, true); };
     root.classList.add('intro');
     document.addEventListener('pointerdown', end, true);
@@ -238,8 +240,7 @@
     $('heroBolo').addEventListener('click', (e) => {
       const m = e.currentTarget;
       m.classList.remove('bounce'); void m.offsetWidth; m.classList.add('bounce');
-      // Drawn on the next frame: the tapped SVG must stay in the page while the tap goes on up to the kit's secrets listener.
-      requestAnimationFrame(() => { if (m.isConnected) m.innerHTML = Bolo.svg('cheer'); });
+      m.innerHTML = Bolo.svg('cheer');
       clearTimeout(heroTimer);
       heroTimer = setTimeout(() => { if (m.isConnected) m.innerHTML = Bolo.svg('happy'); }, 900);
       if (pool?.length > 1) {
@@ -529,9 +530,8 @@
   Kit.strings({ loadError: TEXT.loadError });
   const footer = Kit.footer.mount(foot, { name: NAME, version: VERSION, news: { href: '#/news', unseen: () => news.unseen() }, more: false, installClass: 'btn small' });
   L.switcher(document.querySelector('.langs'));
-  L.onChange((next) => {
+  L.onChange((next) => { // the footer redraws itself (it watches <html lang>)
     lang = next;
-    footer.render();
     if (match) match.rerender(); else route();
   });
   window.addEventListener('hashchange', route);
@@ -583,6 +583,7 @@
   Promise.all([getJSON('data/lines.json', {}), getJSON('data/news.json', [])]).then(([l, n]) => {
     lines = l;
     news = Kit.news.create({ items: Array.isArray(n) ? n : [], store: kitStore, returning: () => !!(store.get(KEY.setup) || store.get(KEY.log)) });
+    footer.render(); // the dot for news not seen yet
     playIntro(); L.set(L.lang);
   });
 })();
