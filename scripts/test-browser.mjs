@@ -13,7 +13,7 @@ try { ({ chromium } = await import('playwright-core')); } catch { console.error(
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The update test raises `bump` to serve a newer sw.js (its cache name gets -next1, -next2…), as a new release would.
 let bump = 0;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.m4a': 'audio/mp4' };
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   try {
@@ -167,6 +167,35 @@ await test('voice: «rojo» and «verde» score, a tap is counted apart, the log
   const log = await page.locator('.h-list').innerText();
   assert.match(log, /✅ «rojo» → Rojo/); assert.match(log, /✅ «punto verde» → Verde/); assert.match(log, /· «qué calor hace»/);
   await fits(page, ['.h-box'], 'heard log');
+});
+
+await test('voice out: Bolo\'s lines play as recorded clips, sentence by sentence; a command while he talks is dropped', { width: 844, height: 390, setup: { muted: false } }, async (page) => {
+  // The phone's voice is faked (it must stay quiet: every line Bolo says here is recorded) and each clip is half a second of
+  // silence, so the test makes no noise and Bolo talks long enough to drop a command.
+  const wav = (sec) => { const n = Math.round(8000 * sec), b = Buffer.alloc(44 + n, 128); b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40); return b; };
+  await page.route('**/speech/es/*', (r) => r.fulfill({ body: wav(0.5), contentType: 'audio/wav' }));
+  await page.addInitScript(() => {
+    window.__said = []; window.__played = 0;
+    const fake = { speaking: false, getVoices: () => [], cancel() {}, addEventListener() {}, speak(u) { if (u.text.trim()) window.__said.push(u.text); setTimeout(() => u.onend?.(), 50); } };
+    Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true });
+    window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('blob:')) window.__played++; return play.call(this); };
+  });
+  await start(page);
+  await page.waitForFunction(() => window.__played >= 2, null, { timeout: 4000 }); // «Saca Rojo.» and a start line: two clips in a row
+  assert.ok(await page.evaluate(() => document.querySelector('.bolo-wrap').classList.contains('talking')), 'Bolo talks');
+  assert.notEqual(await page.locator('.mic').getAttribute('data-state'), 'listening', 'the mic is held while he talks (anti-echo)');
+  // A word heard by a recognizer still running just as he starts is dropped, never scored.
+  await page.evaluate(() => { if (window.__rec && window.__rec.onresult) window.__say('rojo'); });
+  assert.deepEqual((await state(page)).state.points, { red: 0, blue: 0 });
+  await page.waitForFunction(() => !document.querySelector('.bolo-wrap').classList.contains('talking'), null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('.mic')?.dataset.state === 'listening', null, { timeout: 4000 }); // the mic comes back after him
+  const before = await page.evaluate(() => window.__played);
+  await page.evaluate(() => window.__say('rojo'));
+  await page.waitForFunction((n) => window.__played > n, before, { timeout: 3000 });
+  assert.deepEqual((await state(page)).state.points, { red: 1, blue: 0 });
+  assert.deepEqual(await page.evaluate(() => window.__said), [], 'every line was a recording: the phone\'s voice never spoke');
 });
 
 // ---------- a whole match (ping pong to 6), then the hub and its history, portrait, light and dark ----------

@@ -136,14 +136,12 @@
     [784, 988, 1175].forEach((freq, i) => tone(freq, 330, POWER_IMPACT_MS + 35 + 28 * i, 0.10));
   }
 
-  // ---------- speech ----------
-  const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
-  let voices = [];
-  function loadVoices() { if (synth) voices = synth.getVoices(); }
-  if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
-  const voiceFor = (lang) => {
-    const code = VOICE_LANG[lang];
-    return voices.find((v) => v.lang === code) || voices.find((v) => v.lang?.startsWith(lang)) || null;
+  // ---------- speech: kit/speech.js (recorded Spanish clips in speech/, the phone's best voice for the rest) ----------
+  const Speech = window.Kit?.speech || null;
+  Speech?.start({ id: 'padel-score', prefix: 'padel-score', more: false });
+  // A Catalan line on a phone with voices but none in Catalan: a Spanish voice reads it, and the scoreboard says so.
+  const noCatalanVoice = () => {
+    try { return !!window.speechSynthesis?.getVoices().length && !Speech.voices('ca').some((v) => /^ca/i.test(v.lang)); } catch { return false; }
   };
 
   // ---------- wake lock ----------
@@ -197,8 +195,7 @@
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
       audio.resume?.();
     } catch { audio = null; }
-    if (synth) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }
-    keepAwake();
+    keepAwake(); // the voice unlocks itself on this same tap (kit/speech.js listens for the first pointerdown)
     unlocked = true;
   }
 
@@ -297,17 +294,12 @@
     const QUIET_MS = 700;
     function speak(text) {
       if (!text) return;
+      if (!/[.!?…]$/.test(text)) text += '.'; // one form per sentence for the recorded clips (speech/phrases.mjs does the same)
       bubble(text);
-      if (!synth || m.setup.muted) return;
+      if (!Speech || m.setup.muted) return;
       const id = ++speakId;
-      synth.cancel();
       clearTimeout(speakTimer);
       listener?.pause();
-      const lang = getLang();
-      const u = new SpeechSynthesisUtterance(text);
-      const v = voiceFor(lang) || (lang === 'ca' ? voiceFor('es') : null);
-      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = VOICE_LANG[lang];
-      u.rate = 1.05;
       const done = () => {
         if (id !== speakId) return; // a newer call is playing
         clearTimeout(speakTimer);
@@ -316,17 +308,14 @@
         quietUntil = Date.now() + QUIET_MS;
         if (!closed && !m.pausedAt) setTimeout(() => { if (!closed && !m.pausedAt && !talking) listener?.resume(); }, QUIET_MS);
       };
-      u.onend = done; u.onerror = done;
       setTalking(true);
-      // onend is unreliable on some phones: check after an estimate, and wait longer while it still speaks.
-      // Some phones leave speaking = true forever: give up waiting at three times the estimate.
-      const est = text.split(/\s+/).length * 420 + 900, deadline = Date.now() + est * 3;
-      const check = () => { if (id !== speakId) return; if (synth.speaking && Date.now() < deadline) speakTimer = setTimeout(check, 400); else done(); };
-      speakTimer = setTimeout(check, est);
-      synth.speak(u);
+      // onEnd comes once, however the line ended (also when the next line cuts it: then the id is stale and done() ignores it).
+      // A safety net in case a phone never reports the end: give up waiting at three times an estimate.
+      speakTimer = setTimeout(done, (text.split(/\s+/).length * 420 + 900) * 3);
+      Speech.say(text, { lang: getLang(), onEnd: done }).then((how) => { if (how === 'none') done(); }, done);
     }
     let talking = false;
-    const quiet = () => !!synth && !m.setup.muted && (talking || Date.now() < quietUntil);
+    const quiet = () => !!Speech && !m.setup.muted && (talking || Date.now() < quietUntil);
     function setTalking(on) { talking = on; el.querySelector('.bolo-wrap')?.classList.toggle('talking', on); }
     function bubble(text) {
       const b = el.querySelector('.m-bubble');
@@ -678,7 +667,7 @@
         if (closed || listener || m.micOff || m.state.finished || m.pausedAt) return;
         listener = Voice.listen({
           // Bolo is mid-sentence: start held, so the first recognizer starts after him (not started and aborted).
-          held: talking || (!!synth?.speaking && !m.setup.muted),
+          held: talking || (!!Speech?.talking && !m.setup.muted),
           onTrace: (text) => heard({ text, cmd: null, out: 'error' }),
           lang: getLang(), strict: !!m.setup.strict, names: m.setup.names || {},
           onCommand: command,
@@ -825,7 +814,7 @@
           </div>
           ${teamHalf(right)}
         </div>
-        ${getLang() === 'ca' && synth && voices.length && !voiceFor('ca') ? `<p class="m-note">${esc(t(TEXT.noCaVoice))}</p>` : ''}
+        ${getLang() === 'ca' && Speech && noCatalanVoice() ? `<p class="m-note">${esc(t(TEXT.noCaVoice))}</p>` : ''}
         ${micState === 'denied' ? `<button class="m-micblocked" data-act="mic" type="button"><b>🎙 ${esc(t(TEXT.micBlocked))}</b><span>${esc(t(TEXT.micHow))}</span></button>` : ''}
         ${s.finished ? finishPanel() : ''}
         ${summary && !s.finished && !m.pausedAt ? summaryPanel() : ''}
@@ -899,7 +888,7 @@
         remember(); m.state = Scoring.stop(m.state); markFinished(); editing = false; save();
         listener?.stop(); listener = null; render(); speak(Scoring.call(m.state, ['match'], getLang()));
       }
-      else if (act === 'mute') { m.setup.muted = !m.setup.muted; if (m.setup.muted) synth?.cancel(); save(); render(); }
+      else if (act === 'mute') { m.setup.muted = !m.setup.muted; if (m.setup.muted) Speech?.stop(); save(); render(); }
       else if (act === 'pause') pause();
       else if (act === 'resume') resume();
       else if (act === 'mic') toggleMic(b.classList.contains('m-micblocked'));
@@ -927,7 +916,7 @@
       clearInterval(tick);
       clearTimeout(speakTimer); clearTimeout(moodTimer); clearTimeout(flashTimer); clearTimeout(summaryTimer);
       listener?.stop(); listener = null;
-      synth?.cancel();
+      Speech?.stop();
       if (m.setup.remote) remoteOff();
       document.removeEventListener('visibilitychange', onVisible);
       el.removeEventListener('pointerdown', onPointer);

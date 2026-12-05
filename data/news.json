@@ -1,5 +1,16 @@
 [
   {
+    "id": 8,
+    "version": "0.16.0",
+    "date": "2026-12-05",
+    "emoji": "🎙️",
+    "text": {
+      "es": "¡Tengo voz nueva! Canto el marcador con voz grabada, igual en todos los móviles y sin conexión.",
+      "ca": "Tinc veu nova! En castellà canto el marcador amb veu gravada, igual a tots els mòbils i sense connexió.",
+      "en": "I have a new voice! In Spanish I call the score with a recorded voice, the same on every phone, even offline."
+    }
+  },
+  {
     "id": 7,
     "version": "0.15.0",
     "date": "2026-12-05",

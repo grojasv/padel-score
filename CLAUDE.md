@@ -10,6 +10,10 @@ Phone scoreboard for padel and tennis, run by Bolo (a padel ball mascot) with vo
 - `scoring.js`: pure padel scoring engine (UMD, no DOM). Every rule change gets a test in `scripts/test-scoring.mjs`.
 - `pingpong.js`: ping pong engine with the same API (`Match.engine(setup)` picks one by `setup.sport`). Tests in `scripts/test-pingpong.mjs`.
 - `match.js`: the scoreboard, undo/edit, clock, voice out. `voice.js`: speech recognition and command matching.
+- Voice out is the RV Labs kit's `kit/speech.js` ([docs](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/SPEECH.md)): Spanish sentences
+  are recorded clips in `speech/` (Piper, open source), the phone's best voice reads the rest. `speech/phrases.mjs` lists every sentence Bolo
+  can say. **After changing anything Bolo says** (`data/lines.json`, the calls in `scoring.js`/`pingpong.js`, words in `match.js`), run
+  `npm run speech`. `kit/` is a vendored copy: never edit it here; change rvlabs-skeleton and run its `scripts/sync.mjs`.
 - `fx.js`: effects that never block a tap: vibration, confetti, the court drawn at match start, the share card (canvas). All motion is off under `prefers-reduced-motion`.
 - `mascot.js`: Bolo as SVG (UMD, reused by `scripts/make-icons.mjs`). Original design: no third-party character names or references anywhere.
 - `data/lines.json`: Bolo's lines (the pool `secret` is for 5 quick taps on Bolo). `data/news.json`: What's new for players (`#/news`, from the footer), in Bolo's voice; add an entry only when a player would notice. `validate.mjs` checks it.
@@ -21,7 +25,8 @@ Phone scoreboard for padel and tennis, run by Bolo (a padel ball mascot) with vo
 - **The kit's rules:** never edit `kit/`; sync it from the skeleton; every kit file the page loads goes in `SHELL` in `sw.js`; the storage prefix stays `padel-score` (the kit writes only `lang`, `newsSeen` and `backupAt` under it). A match on the scoreboard and names typed on the setup screen are **busy** (`Kit.update.start({ isBusy })`): no update reload, no secret, no party then.
 - Costumes: after a change to Bolo or to `app.json` `costume`, run `node kit/tools/costumes.mjs --out /tmp/costumes.png` and look at every season on every mood, light and dark.
 - Everything that needs a user gesture (speech, AudioContext, mic, wake lock) happens inside the Start tap.
-- The mic is paused while Bolo speaks (anti-echo). The recognition loop restarts itself.
+- The mic is paused while Bolo speaks (anti-echo), until `Kit.speech.say`'s `onEnd` and 700 ms more. The recognition loop restarts itself.
+- Build spoken text from whole sentences joined by '. ': a sentence is the unit that gets recorded.
 - The match in progress is saved after every point. A reload never loses it.
 - PWA: `CACHE` in `sw.js` is `padel-score-<VERSION>`, so **every release changes it** (validate.mjs checks it). That makes phones install the new worker, drop the old cache and reload. Icons and `docs/mascot.svg`: `node scripts/make-icons.mjs` (draws the PNGs with Google Chrome).
 - Check the hub at 320×568 and 390×844 and the scoreboard at 568×320 and 844×390, in light and dark. Run with `python3 -m http.server 8767`.
