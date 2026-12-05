@@ -241,7 +241,7 @@ await test('intro: skip, no replay, ?intro, reduced motion; RV Labs link in the 
   await page.waitForFunction(() => !document.documentElement.classList.contains('intro'), null, { timeout: 3000 });
   await page.locator('a[href="#/setup"]').click();
   await page.locator('#setupForm').waitFor(); // the hub works after the intro
-  const link = page.locator('.foot .ver a');
+  const link = page.locator('.foot .ver a.lab, .foot .ver a[href="https://rvlabs.app/"]');
   assert.equal(await link.getAttribute('href'), 'https://rvlabs.app/');
   assert.equal((await link.innerText()).trim(), 'RV Labs');
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -262,10 +262,60 @@ await test('intro: the app shows after 3.5 s even if Bolo\'s lines never come; n
   await page.locator('.hero').waitFor();
   assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('intro'))), 'too late for the intro: the hub just shows');
   await page.evaluate(() => sessionStorage.clear()); // a new app open
-  await page.goto(`${URL_}?open=2#/settings`); // a real page load, straight into Ajustes
-  await page.locator('#settingsForm').waitFor();
-  assert.ok(!(await page.evaluate(() => /intro/.test(document.documentElement.className))), 'no intro on a deep link');
+  await page.goto(`${URL_}?open=2#/news`); // a real page load, straight into What's new
+  await page.locator('.news li').first().waitFor();
+  assert.ok(!(await page.evaluate(() => /intro/.test(document.documentElement.className))), 'no intro on What\'s new');
 });
+
+// ---------- What's new and the changelog, from the footer ----------
+await test('What\'s new: the footer leads to it, a dot for news not seen, the changelog below it', { width: 390, height: 844 }, async (page) => {
+  await page.goto(URL_);
+  await page.locator('.hero').waitFor();
+  await page.waitForFunction(() => !document.documentElement.classList.contains('intro'), null, { timeout: 3000 });
+  const news = JSON.parse(await readFile(join(root, 'data/news.json'), 'utf8'));
+  const VERSION = (await readFile(join(root, 'app.js'), 'utf8')).match(/const VERSION = '([^']+)'/)[1];
+  const ver = page.locator('.foot .ver a[href="#/news"]');
+  assert.equal((await ver.innerText()).trim(), `Padel Score v${VERSION} · Novedades`);
+  assert.equal(await page.locator('.foot .dot').count(), 1, 'a player from before this page (saved settings) sees the dot');
+  await ver.click();
+  await page.locator('.news li').first().waitFor();
+  assert.equal(await page.locator('.news li').count(), news.length, 'every entry is listed');
+  assert.match(await page.locator('.news li').first().innerText(), new RegExp(`v${news[0].version.replace(/\./g, '\\.')}`));
+  assert.ok((await page.locator('.news li').first().innerText()).includes(news[0].text.es), 'Spanish text');
+  assert.equal(await page.locator('.foot .dot').count(), 0, 'seen: the dot goes');
+  assert.equal(await page.evaluate(() => localStorage.getItem('padel-score.newsSeen')), String(news[0].id));
+  await page.locator('.langs button[data-lang=en]').click();
+  assert.ok((await page.locator('.news li').first().innerText()).includes(news[0].text.en), 'English text after the switch');
+  assert.match(await page.locator('.foot .ver').innerText(), /What’s new/);
+  await page.locator('a[href="#/changelog"]').click();
+  await page.locator('#clog h3').first().waitFor();
+  assert.match(await page.locator('#clog h3').first().innerText(), new RegExp(VERSION.replace(/\./g, '\\.')), 'the changelog starts with this version');
+  await page.locator('.back').click();
+  await page.locator('.news li').first().waitFor();
+  await page.locator('.back').click();
+  await page.locator('.hero').waitFor();
+  await page.reload();
+  await page.locator('.hero').waitFor();
+  assert.equal(await page.locator('.foot .dot').count(), 0, 'still seen after a reload');
+});
+await test('What\'s new: a new player has nothing new', { width: 390, height: 844, setup: null }, async (page) => {
+  await page.goto(URL_);
+  await page.locator('.hero').waitFor();
+  assert.equal(await page.locator('.foot .dot').count(), 0, 'no dot on a first visit');
+});
+for (const [width, height] of [[320, 568], [375, 667], [390, 844]]) for (const dark of [false, true]) {
+  await test('What\'s new and the changelog fit, ES, CA and EN', { width, height, dark }, async (page) => {
+    for (const lang of ['es', 'ca', 'en']) {
+      await page.goto(`${URL_}#/news`);
+      await page.locator('.news li').first().waitFor();
+      await page.locator(`.langs button[data-lang=${lang}]`).click();
+      await fits(page, ['.back', '.news-hero', '.bubble', '.sec', '.news li', '.news p', '.news small', '.news-more a', '.foot .ver', '.brand', '.langs'], `What's new in ${lang}`, { scrolls: true });
+      await page.locator('a[href="#/changelog"]').click();
+      await page.locator('#clog h3').first().waitFor();
+      await fits(page, ['#clog', '#clog h3', '#clog li', '.back'], `changelog in ${lang}`, { scrolls: true });
+    }
+  });
+}
 
 // ---------- the language switch, and the setup and settings screens, portrait ----------
 for (const [width, height] of [[320, 568], [390, 844]]) {
@@ -347,12 +397,14 @@ await test('updates: no reload on first install, waits for the match and the set
   await page.locator('.hero').waitFor();
   assert.equal(await page.evaluate(() => window.__same), undefined, 'reloaded on leaving the setup screen');
 
-  // Offline: the app and its data come from the cache.
+  // Offline: the app, its data, What's new and the changelog come from the cache.
   await ctx.setOffline(true);
   await page.reload();
   await page.locator('.hero').waitFor();
-  await page.locator('a[href="#/setup"]').first().click();
-  await page.locator('#setupForm').waitFor();
+  await page.locator('a[href="#/news"]').click();
+  await page.locator('.news li').first().waitFor();
+  await page.locator('a[href="#/changelog"]').click();
+  await page.locator('#clog h2').first().waitFor();
   await ctx.setOffline(false);
   bump = 0;
 });

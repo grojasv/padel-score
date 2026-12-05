@@ -1,0 +1,57 @@
+[
+  {
+    "id": 5,
+    "version": "0.13.0",
+    "date": "2026-12-05",
+    "emoji": "📣",
+    "text": {
+      "es": "¡Estreno página de novedades! Aquí te cuento lo nuevo. Y las versiones nuevas llegan solas, sin cortar nunca un partido.",
+      "ca": "Estreno pàgina de novetats! Aquí t’explico el que és nou. I les versions noves arriben soles, sense tallar mai un partit.",
+      "en": "Brand new What’s new page! This is where I tell you what’s new. And new versions arrive on their own, never in the middle of a match."
+    }
+  },
+  {
+    "id": 4,
+    "version": "0.12.1",
+    "date": "2026-12-04",
+    "emoji": "✨",
+    "text": {
+      "es": "¡Me han redibujado! Pelo nuevo, cara nueva, y cuando me pongo dorado brillo con un aura de oro.",
+      "ca": "M’han redibuixat! Cabell nou, cara nova, i quan em poso daurat brillo amb una aura d’or.",
+      "en": "I’ve been redrawn! New hair, new face, and when I power up I shine with a golden aura."
+    }
+  },
+  {
+    "id": 3,
+    "version": "0.11.0",
+    "date": "2026-11-13",
+    "emoji": "🎉",
+    "text": {
+      "es": "Más vida en la pista: entro botando al abrir, los números ruedan, las rachas llevan llama, hay confeti para quien gana y una tarjeta del resultado para compartir.",
+      "ca": "Més vida a la pista: entro botant en obrir, els números roden, les ratxes porten flama, hi ha confeti per a qui guanya i una targeta del resultat per compartir.",
+      "en": "More life on court: I bounce in when you open the app, numbers roll, streaks get a flame, there’s confetti for the winner and a result card to share."
+    }
+  },
+  {
+    "id": 2,
+    "version": "0.9.0",
+    "date": "2026-11-12",
+    "emoji": "🟢",
+    "text": {
+      "es": "El equipo azul ahora es verde. Grita «verde» y te entiendo mejor desde el fondo de la pista.",
+      "ca": "L’equip blau ara és verd. Crida «verd» i t’entenc millor des del fons de la pista.",
+      "en": "The blue team is now green. Shout “green” and I understand you better from the back of the court."
+    }
+  },
+  {
+    "id": 1,
+    "version": "0.7.0",
+    "date": "2026-11-10",
+    "emoji": "🏓",
+    "text": {
+      "es": "¡También llevo el ping pong! Cambia de deporte arriba del todo y me pongo naranja.",
+      "ca": "També porto el ping-pong! Canvia d’esport a dalt de tot i em poso taronja.",
+      "en": "I keep ping pong scores too! Switch sport at the very top and I turn orange."
+    }
+  }
+]

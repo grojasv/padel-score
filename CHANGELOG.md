@@ -2,6 +2,18 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.13.0] - 2026-12-05
+### Added
+- **What's new** (`#/news`): a short page for players, in Bolo's words, in ES, CA and EN, from `data/news.json`. The footer now reads «Padel Score v0.13.0 · Novedades» and leads to it, with a red dot while there is news you have not seen (a new player has nothing new; a player from before this page sees the dot once). Below the news, a link opens this technical changelog inside the app (`#/changelog`). Both work offline.
+### Fixed
+- **A new version was ignored until the app was reopened** when the app had just been installed in the same visit. Now only the very first install is skipped: any later version reloads the app once, as soon as it is free.
+- **The app no longer reloads for an update while you are busy:** in the middle of a match (as before) or with names typed on the new-match screen. It waits until you leave that screen. The match in progress is kept as always.
+- **The top bar could flash before the intro**, because the intro only started once Bolo's lines had loaded. A small script in `index.html` now decides the intro before the first paint and keeps the app hidden until it starts (at most 3.5 s, whatever happens). The intro itself is unchanged.
+- Service worker cache `padel-score-0.13.0`; `CHANGELOG.md` and `data/news.json` are cached for offline use.
+### Tested
+- `test-browser.mjs`: the update flow with a real service worker (no reload on the first install; a release during a match waits until you leave the scoreboard, then reloads once and the match is still there; another release waits for typed names on the setup screen; offline the app, What's new and the changelog still open); no frame shows the top bar before the intro; the app shows after 3.5 s if Bolo's lines never arrive; no intro on What's new; the footer, the dot, What's new and the changelog in ES and EN; both pages fit at 320×568, 375×667 and 390×844 in ES, CA and EN, light and dark.
+- `validate.mjs` checks `data/news.json`: ids newest first, every version and date in this file, text in ES, CA and EN.
+
 ## [0.12.4] - 2026-12-05
 ### Changed
 - Tooling only, nothing changes in the app. The scripts now need only Node and Google Chrome: the browser test and the icon script drive Chrome through `playwright-core` (no more bundled Chromium, uv, Python or resvg).

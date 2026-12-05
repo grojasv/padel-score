@@ -23,12 +23,12 @@
   <meta name="mobile-web-app-capable" content="yes">
   <script>
     // The intro is decided here, before the first paint, so the hub never shows before it. Once per app open
-    // (sessionStorage), not on the match, setup or settings screens, never with reduce motion; ?intro forces it.
+    // (sessionStorage), not on the match, setup, settings or news screens, never with reduce motion; ?intro forces it.
     // .intro-wait hides the app until app.js has Bolo's lines and starts the intro; a safety timer shows it whatever happens.
     (function () {
       var KEY = 'padel-score.intro', forced = /[?&]intro\b/.test(location.search), seen = true;
       try { seen = !!sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, '1'); } catch (e) { /* private mode: no intro */ }
-      var calm = matchMedia('(prefers-reduced-motion: reduce)').matches, deep = /^#\/(match|setup|settings)/.test(location.hash);
+      var calm = matchMedia('(prefers-reduced-motion: reduce)').matches, deep = /^#\/(match|setup|settings|news|changelog)/.test(location.hash);
       if (calm || deep || (seen && !forced)) return;
       var root = document.documentElement;
       root.classList.add('intro-wait');

@@ -2,6 +2,7 @@
 // - data/lines.json: every key has ES, CA and EN pools of the same size, none empty, each line at most 12 words, with no emoji
 // - one version in app.js, the newest CHANGELOG.md entry and the service worker's cache name (padel-score-<VERSION>)
 // - every file in the service worker's SHELL exists, and every local file index.html loads is in SHELL
+// - data/news.json (What's new): ids newest first, each version and date in CHANGELOG.md, ES, CA and EN text
 // - index.html has the tags in the RV Labs conventions, icons/og.png is 1200 × 630, and the manifest is complete
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -74,6 +75,21 @@ const png = (f) => { const b = readFileSync(join(root, f)); return [b.readUInt32
 if (!existsSync(join(root, 'icons/og.png'))) err('icons/og.png is missing');
 else if (png('icons/og.png').join('x') !== '1200x630') err(`icons/og.png is ${png('icons/og.png').join('x')}, not 1200x630`);
 
+// ---------- What's new (data/news.json, for players) ----------
+const releases = [...read('CHANGELOG.md').matchAll(/^## \[([^\]]+)\] [-—] (\d{4}-\d{2}-\d{2})/gm)].map((m) => ({ v: m[1], date: m[2] }));
+const news = JSON.parse(read('data/news.json'));
+if (!Array.isArray(news) || !news.length) err('data/news.json: no entries');
+news.forEach((n, i) => {
+  const w = `news ${n.id}`;
+  if (!Number.isInteger(n.id) || (i && n.id >= news[i - 1].id)) err(`${w}: ids must be whole numbers, newest (highest) first`);
+  const rel = releases.find((r) => r.v === n.version);
+  if (!rel) err(`${w}: version ${n.version} is not in CHANGELOG.md`);
+  else if (rel.date !== n.date) err(`${w}: date ${n.date} != CHANGELOG.md ${rel.date}`);
+  if (!n.emoji) err(`${w}: no emoji`);
+  for (const l of LANGS) if (typeof n.text?.[l] !== 'string' || !n.text[l].trim()) err(`${w}: no ${l} text`);
+});
+for (const f of ['data/news.json', 'CHANGELOG.md']) if (!shell.includes(f)) err(`${f} is not in sw.js SHELL (What's new works offline)`);
+
 // ---------- manifest ----------
 const manifest = JSON.parse(read('manifest.webmanifest'));
 for (const k of ['name', 'short_name', 'description', 'start_url', 'scope', 'display', 'background_color', 'theme_color']) if (!manifest[k]) err(`manifest: no ${k}`);
@@ -82,4 +98,4 @@ for (const i of manifest.icons || []) if (!existsSync(join(root, i.src))) err(`m
 if (!(manifest.icons || []).some((i) => i.purpose === 'maskable')) err('manifest: no maskable icon');
 
 if (errors.length) { console.error(errors.join('\n')); console.error(`\n${errors.length} problem(s)`); process.exit(1); }
-console.log(`validate: ok (version ${version} in app.js, CHANGELOG and sw.js; ${Object.keys(lines).length} line pools; ${shell.length} shell files)`);
+console.log(`validate: ok (version ${version} in app.js, CHANGELOG and sw.js; ${Object.keys(lines).length} line pools; ${news.length} news; ${shell.length} shell files)`);
