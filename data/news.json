@@ -1,5 +1,16 @@
 [
   {
+    "id": 12,
+    "version": "0.18.0",
+    "date": "2026-12-05",
+    "emoji": "🎾",
+    "text": {
+      "es": "¡Tengo cinta azul, zapatillas y pala! Y en el punto de oro, mi pelo se pone amarillo y se me eriza.",
+      "ca": "Duc cinta blava, sabatilles i pala! I al punt d’or, els cabells se’m tornen grocs i se’m posen de punta.",
+      "en": "I've got a blue headband, court shoes, and a racket! At Golden Point, my hair turns yellow and spikes up."
+    }
+  },
+  {
     "id": 11,
     "version": "0.17.0",
     "date": "2026-12-05",

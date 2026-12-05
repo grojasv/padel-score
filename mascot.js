@@ -1,4 +1,4 @@
-/* Bolo: the Padel Score mascot, drawn as inline SVG.
+/* Bolo, the Rally Fighter, drawn as inline SVG.
  * Browser: Bolo.svg('happy', { gold: true }). Node: require('./mascot.js').
  * The app moves .bolo-pupils, blinks .bolo-eyes and animates .bolo-mouth. */
 (function (root) {
@@ -7,50 +7,49 @@
   const C = {
     ink: '#181723',
     ball: '#d8ed43',
-    ballHi: '#f5ffa6',
-    ballLo: '#91b527',
+    ballLo: '#b2cd34',
     seam: '#ffffed',
-    hair: '#222337',
-    hairHi: '#606887',
-    gold: '#ffc72f',
-    goldHi: '#fff7b2',
-    iris: '#258778',
+    hair: '#242539',
+    hairHi: '#50546e',
+    gold: '#ffda3d',
+    goldLo: '#e99524',
+    blue: '#1f5fbf',
+    blueLo: '#17488f',
+    orange: '#ff913e',
+    white: '#fffdf3',
   };
-  const PP = { ball: '#ff973c', ballHi: '#ffd387', ballLo: '#df5815' };
+  const PP = { ball: '#ff973c', ballLo: '#df5815' };
   const MOODS = ['idle', 'happy', 'fierce', 'sad', 'cheer'];
+  const STROKE = `stroke="${C.ink}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"`;
+  const RACKET_HOLES = [[-7, -39], [0, -41], [7, -39], [-11, -32], [-4, -33], [4, -33], [11, -32],
+    [-8, -25], [0, -26], [8, -25], [-4, -18], [4, -18], [0, -12]];
 
-  // Each form has its own silhouette and shadow shapes.
+  // Both silhouettes meet the same headband.
   const HAIR = {
     base: {
-      outline: 'M49 117 Q31 113 28 99 L12 79 Q36 87 49 81 Q27 65 21 41 Q47 56 65 53 Q56 34 57 20 Q73 36 96 40 Q112 22 133 11 Q130 33 120 46 Q150 27 179 28 Q168 54 148 67 Q167 59 187 67 Q173 90 153 97 Q164 100 170 113 Q154 115 147 124 Q142 107 127 97 Q128 112 121 123 Q115 106 103 100 Q91 113 73 120 Q83 109 83 98 Q62 110 49 117 Z',
-      shade: 'M30 52 Q56 66 77 63 Q71 48 62 32 Q80 47 98 48 Q109 32 123 23 Q118 41 107 56 Q138 40 170 34 Q157 56 130 72 Q156 64 177 70 Q160 86 137 90 Q149 96 156 108 Q141 97 121 89 Q123 103 121 111 Q111 98 102 95 Q91 103 83 107 Q88 97 90 90 Q68 97 49 109 Q42 102 33 92 Q52 95 63 84 Q46 78 30 52 Z',
-      shine: 'M43 58 Q65 72 83 66 Q97 54 111 47 M119 62 Q140 47 158 43 M62 91 Q80 87 96 74',
+      outline: 'M53 91 Q42 80 38 66 Q30 61 24 61 Q48 41 78 46 Q74 35 61 20 Q101 15 127 49 Q135 44 138 37 Q153 59 147 83 L130 91 Q102 82 78 94 L60 104 Q55 104 53 91 Z',
+      shade: 'M55 92 Q49 73 59 65 Q54 80 62 91 L60 100 Z M108 74 Q125 65 130 56 Q128 68 123 75 Z',
     },
     powered: {
-      outline: 'M48 119 Q28 110 18 86 Q31 91 45 92 Q25 69 25 44 Q46 62 61 64 Q50 47 54 20 Q72 41 81 47 Q78 25 91 7 Q97 27 110 42 Q120 20 141 10 Q136 32 137 53 Q151 35 175 28 Q162 54 157 74 Q173 63 188 63 Q176 89 158 101 Q167 103 173 112 Q156 113 147 124 Q141 105 129 97 Q130 113 121 122 Q115 106 103 100 Q91 113 74 119 Q82 108 83 98 Q63 109 48 119 Z',
-      shade: 'M29 52 Q47 74 68 78 Q58 55 58 34 Q76 60 91 61 Q85 40 91 19 Q99 41 107 57 Q121 40 133 23 Q128 49 125 67 Q147 56 163 40 Q151 68 144 82 Q160 76 176 70 Q163 95 145 99 Q135 94 122 90 Q124 103 121 111 Q110 97 102 94 Q90 104 83 106 Q88 98 91 89 Q62 102 49 111 Q36 103 29 94 Q45 100 56 93 Q39 77 29 52 Z',
-      shine: 'M43 67 Q56 85 71 87 M65 44 Q76 64 91 74 M93 37 Q100 55 106 71 M129 40 Q119 59 118 75 M153 57 Q143 72 133 80',
+      outline: 'M53 91 Q39 85 29 62 Q45 69 57 66 Q43 49 45 30 Q63 44 74 47 Q68 27 80 10 Q88 32 101 43 Q104 22 124 7 Q122 32 128 45 Q139 32 155 26 Q142 47 143 59 Q151 57 163 48 Q161 70 147 83 L130 91 Q102 82 78 94 L60 104 Q55 104 53 91 Z',
+      shade: 'M57 92 Q49 78 47 68 L64 75 Q51 56 50 42 Q66 59 80 63 Q74 42 79 25 Q88 48 103 63 Q105 41 118 26 Q115 48 125 64 Q140 52 146 40 Q142 62 131 75 Z',
     },
   };
 
   function hair(gold) {
-    const { outline, shade, shine } = gold ? HAIR.powered : HAIR.base;
+    const { outline, shade } = gold ? HAIR.powered : HAIR.base;
     return `<g class="bolo-hair${gold ? ' gold' : ''}">
-      <path d="${outline}" fill="${gold ? '#e89422' : C.ink}"/>
-      <path d="${shade}" fill="${gold ? C.gold : C.hair}"/>
-      <path d="${shine}" fill="none" stroke="${gold ? C.goldHi : C.hairHi}" stroke-width="4" stroke-linecap="round" opacity="${gold ? '0.95' : '0.8'}"/>
-      <path d="${outline}" fill="none" stroke="${C.ink}" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="${outline}" fill="${gold ? C.gold : C.hair}" ${STROKE}/>
+      <path d="${shade}" fill="${gold ? C.goldLo : C.hairHi}"/>
     </g>`;
   }
 
-  function aura(id) {
-    return `<path class="bolo-aura" d="M75 212 Q28 197 29 157 Q15 164 6 177 Q15 143 11 124 Q24 134 27 141 Q16 111 9 91 Q28 97 35 111 Q36 77 53 60 Q51 29 72 13 Q65 50 91 69 Q102 54 108 19 Q130 48 130 68 Q146 55 157 15 Q170 55 156 86 Q173 84 190 71 Q179 106 175 135 Q183 129 195 104 Q196 147 177 168 L191 160 Q183 198 127 212 Z" fill="url(#${id})" stroke="#ffdf6a" stroke-width="2" opacity="0.62"/>`;
-  }
-
-  function sparks() {
-    return `<g class="bolo-sparks" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M11 130 L25 144 L14 146 L29 167 M190 117 L171 139 L183 138 L168 160 M42 185 L35 193 L47 199" stroke="#ef9a22" stroke-width="5"/>
-      <path d="M11 130 L25 144 L14 146 L29 167 M190 117 L171 139 L183 138 L168 160 M42 185 L35 193 L47 199" stroke="#fff9cd" stroke-width="2"/>
+  function headband() {
+    return `<g ${STROKE}>
+      <path d="M142 88 Q154 69 176 74 Q170 82 168 90 Q158 96 145 94 Z" fill="${C.blue}"/>
+      <path d="M145 91 Q170 89 179 103 Q172 104 166 109 Q151 104 143 96 Z" fill="${C.blueLo}"/>
+      <path d="M46 102 Q58 72 101 72 Q138 72 149 88 L145 99 Q106 85 46 106 Z" fill="${C.blue}"/>
+      <ellipse cx="145" cy="93" rx="6" ry="7" fill="${C.blueLo}"/>
     </g>`;
   }
 
@@ -69,9 +68,9 @@
   };
   const mirrored = (shape) => `${shape}<g transform="translate(200 0) scale(-1 1)">${shape}</g>`;
 
-  function face(mood, gold, id) {
+  function face(mood, id) {
     const brow = mood === 'fierce'
-      ? `<path d="${BROWS.fierce}" fill="${gold ? '#ffda50' : C.ink}" stroke="${C.ink}" stroke-width="2.5"/>`
+      ? `<path d="${BROWS.fierce}" fill="${C.ink}" stroke="${C.ink}" stroke-width="2.5"/>`
       : `<path d="${BROWS[mood]}" fill="none" stroke="${C.ink}" stroke-width="4" stroke-linecap="round"/>`;
     if (mood === 'cheer') {
       return `${mirrored(brow)}<g class="bolo-eyes">${mirrored(`<path d="M60 144 Q75 125 89 143" fill="none" stroke="${C.ink}" stroke-width="4.5" stroke-linecap="round"/>`)}</g>`;
@@ -79,8 +78,7 @@
 
     const eye = EYES[mood];
     const irisY = mood === 'fierce' ? 139 : 138;
-    const pupil = (x) => `<ellipse cx="${x}" cy="${irisY}" rx="7.5" ry="10" fill="${gold ? C.iris : C.ink}"/>${gold ? `
-      <ellipse cx="${x}" cy="${irisY - 1}" rx="3.5" ry="6" fill="${C.ink}"/>` : ''}
+    const pupil = (x) => `<ellipse cx="${x}" cy="${irisY}" rx="7.5" ry="10" fill="${C.ink}"/>
       <circle cx="${x - 2}" cy="${irisY - 3}" r="2.5" fill="#fff"/>`;
     return `<g class="bolo-eyes">
       <clipPath id="${id}"><path d="${eye}"/><path d="${eye}" transform="translate(200 0) scale(-1 1)"/></clipPath>
@@ -94,54 +92,68 @@
     if (mood === 'sad') shape = `<path d="M90 174 Q101 166 111 174" fill="none"/>`;
     else if (mood === 'idle') shape = `<path d="M87 169 Q100 180 114 167 M111 164 L116 169" fill="none"/>`;
     else if (mood === 'fierce') shape = `<path d="M88 173 Q101 168 113 171 Q111 180 98 180 Q91 179 88 173 Z" fill="#fffdf3"/>`;
-    else shape = `<path d="M81 167 Q99 172 119 165 Q116 188 100 189 Q87 189 81 167 Z" fill="#561e35"/>
-      <path d="M85 170 Q100 173 115 169 L113 174 Q100 178 87 174 Z" fill="#fffdf3" stroke="none"/>
-      <path d="M92 183 Q99 178 110 182 Q106 187 100 187 Q95 187 92 183 Z" fill="#ff8e88" stroke="none"/>`;
+    else shape = `<path d="M80 164 Q100 168 123 157 Q119 187 101 190 Q89 191 80 164 Z" fill="${C.ink}"/>
+      <path d="M85 167 Q100 169 118 161 L115 168 Q100 175 88 172 Z" fill="#fffdf3" stroke="none"/>
+      <path d="M92 181 Q102 174 114 177 Q109 186 101 188 Q96 188 92 181 Z" fill="${C.orange}" stroke="none"/>`;
     return `<g class="bolo-mouth" stroke="${C.ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${shape}</g>`;
   }
 
-  function collar() {
-    return `<g stroke="${C.ink}" stroke-width="3" stroke-linejoin="round">
-      <path d="M48 179 Q69 189 88 191 L100 198 L114 191 Q136 187 152 179 A66 66 0 0 1 48 179 Z" fill="#f57b32"/>
-      <path d="M82 189 Q92 190 100 197 Q110 191 119 189 L113 204 Q100 208 87 204 Z" fill="#3155a9"/>
-      <path d="M56 185 Q67 192 77 194 M124 195 Q137 192 144 185" fill="none" stroke="#ffbd61" stroke-width="2.5" stroke-linecap="round"/>
+
+  function racket(pingpong) {
+    return `<g transform="translate(32 154) rotate(-17)" ${STROKE}>
+      <path d="M-5 -14 H5 V9 Q0 12 -5 9 Z" fill="${C.orange}"/>
+      ${pingpong
+        ? '<ellipse cy="-27" rx="19" ry="20" fill="#e63946"/><path d="M-11 -34 Q-8 -40 -2 -41" fill="none" stroke="#ff9da1" stroke-width="2.5"/>'
+        : `<path d="M0 -51 C21 -51 26 -33 12 -15 Q4 -5 0 -5 Q-4 -5 -12 -15 C-26 -33 -21 -51 0 -51 Z" fill="${C.blue}"/>
+        <g fill="${C.white}" stroke-width="1.25">${RACKET_HOLES.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.3"/>`).join('')}</g>`}
+    </g>`;
+  }
+
+  function limbs(pingpong) {
+    return `<g ${STROKE}>
+      <path d="M51 137 Q48 159 32 156 M150 137 Q166 153 177 131 M80 172 L72 194 M120 172 L128 195"
+        fill="none" stroke-width="7"/>
+      <path d="M57 202 Q62 193 68 195 Q70 186 77 191 Q84 195 82 209 Q70 216 55 210 Q53 205 57 202 Z
+        M120 208 Q116 194 123 191 Q130 186 133 195 Q143 195 148 204 Q151 212 139 213 Q128 214 120 208 Z" fill="${C.orange}"/>
+      <path d="M57 201 Q65 200 68 207 Q65 212 55 209 Q53 205 57 201 Z M140 198 Q136 202 136 208 Q142 213 148 209 Q149 203 140 198 Z" fill="${C.white}" stroke-width="2"/>
+      <path d="M57 209 Q68 213 80 207 M122 207 Q132 213 146 209 M68 197 L72 199 M74 195 L77 197 M125 196 L129 194 M129 200 L133 198" fill="none" stroke="${C.white}" stroke-width="2"/>
+      ${racket(pingpong)}
+      <path d="M26 163 Q18 158 22 152 Q24 148 29 150 Q34 146 38 151 Q42 156 37 162 Q33 168 26 163 Z
+        M168 137 Q163 134 165 128 Q165 124 169 122 Q171 116 176 119 Q182 115 187 121 Q194 121 194 127 Q196 133 188 139 Q180 145 173 141 Z" fill="${C.white}"/>
+      <path d="M28 153 L33 155 M27 157 L31 159 M170 124 Q175 122 179 125 Q181 128 176 130 M184 122 Q188 124 188 128 M173 133 Q178 135 180 132" fill="none" stroke-width="2"/>
     </g>`;
   }
 
   // Unique IDs keep hidden hub artwork from intercepting SVG references on the scoreboard.
   let uid = 0;
-  function svg(mood = 'idle', opts = {}) {
+  function draw(mood, opts, headOnly) {
     if (!MOODS.includes(mood)) mood = 'idle';
-    const gold = !!opts.gold;
-    const pp = (opts.sport || api.sport) === 'pingpong';
-    const ball = pp ? PP : C;
-    const id = `bolo${++uid}`;
-    return `<svg class="bolo mood-${mood}" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bolo">
-  <defs>
-    <radialGradient id="${id}-ball" cx="36%" cy="28%" r="77%">
-      <stop stop-color="${ball.ballHi}"/><stop offset="0.58" stop-color="${ball.ball}"/><stop offset="1" stop-color="${ball.ballLo}"/>
-    </radialGradient>${gold ? `
-    <radialGradient id="${id}-aura" cx="50%" cy="77%" r="77%"><stop stop-color="#fff5a2"/><stop offset="0.66" stop-color="#ffc438" stop-opacity="0.7"/><stop offset="1" stop-color="#ffac28" stop-opacity="0.18"/></radialGradient>` : ''}
-  </defs>
-  <ellipse class="bolo-shadow" cx="100" cy="213" rx="50" ry="5" fill="#101321" opacity="0.22"/>
-  <g class="bolo-body">${gold ? `
-    ${aura(`${id}-aura`)}` : ''}
-    <circle cx="100" cy="140" r="66" fill="url(#${id}-ball)" stroke="${C.ink}" stroke-width="3.5"/>
-    ${pp ? '<path d="M45 134 Q49 113 67 106" fill="none" stroke="#fff3cd" stroke-opacity="0.85" stroke-width="5" stroke-linecap="round"/>'
-    : `<circle cx="100" cy="140" r="61" fill="none" stroke="${C.ballHi}" stroke-width="3" stroke-dasharray="0.4 4.2" stroke-linecap="round" opacity="0.75"/>
-    <path d="M51 101 Q66 124 54 148 Q47 164 48 179 M149 101 Q134 124 146 148 Q153 164 152 179" fill="none" stroke="${C.seam}" stroke-width="5" stroke-linecap="round"/>`}
-    ${collar()}
-    ${hair(gold)}
-    ${face(mood, gold, `${id}-eyes`)}
-    <path d="M100 146 L96 155 Q99 158 103 155 M61 154 L66 158 M139 154 L134 158" fill="none" stroke="${pp ? '#9a471d' : '#62781c'}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-    ${mouth(mood)}${gold ? `
-    ${sparks()}` : ''}
+    const pingpong = (opts.sport || api.sport) === 'pingpong';
+    const ball = pingpong ? PP : C;
+    const id = `bolo${++uid}-eyes`;
+    const view = headOnly ? '19 3 165 185' : '0 0 200 220';
+    return `<svg class="bolo mood-${mood}" viewBox="${view}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bolo">${headOnly ? '' : `
+  <ellipse class="bolo-shadow" cx="101" cy="213" rx="49" ry="4" fill="${C.ink}" opacity="0.16"/>`}
+  <g class="bolo-body">${headOnly ? '' : `
+    ${limbs(pingpong)}`}
+    <circle cx="100" cy="127" r="55" fill="${ball.ball}" ${STROKE}/>
+    <path d="M150 123 A50 50 0 0 1 57 151 Q86 183 122 163 Q146 149 150 123 Z" fill="${ball.ballLo}"/>
+    ${pingpong
+      ? '<path d="M54 120 Q56 107 65 101" fill="none" stroke="#fff3cd" stroke-width="4" stroke-linecap="round"/>'
+      : `<path d="M58 100 Q69 126 55 152 M142 97 Q130 123 145 152" fill="none" stroke="${C.seam}" stroke-width="5.5" stroke-linecap="round"/>`}
+    ${hair(!!opts.gold)}
+    ${headband()}
+    <g transform="translate(0 -14)">
+      ${face(mood, id)}
+      <path d="M100 149 Q96 154 101 155" fill="none" stroke="${C.ink}" stroke-width="2" stroke-linecap="round"/>
+      ${mouth(mood)}
+    </g>
   </g>
 </svg>`;
   }
 
-  const head = (mood = 'happy', opts = {}) => svg(mood, opts).replace('viewBox="0 0 200 220"', 'viewBox="6 4 188 206"');
-
+  const svg = (mood = 'idle', opts = {}) => draw(mood, opts, false);
+  const head = (mood = 'happy', opts = {}) => draw(mood, opts, true);
   const api = { svg, head, MOODS, C, sport: 'padel' };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Bolo = api;

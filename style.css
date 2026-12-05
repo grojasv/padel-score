@@ -94,21 +94,17 @@ main { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
 .bolo-wrap.bounce .bolo-body { animation: squash 0.55s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 50% 100%; }
 .bolo-wrap.talking .bolo-mouth { animation: talk 0.22s ease-in-out infinite alternate; transform-origin: 100px 176px; transform-box: view-box; }
 .bolo-hair.gold { filter: drop-shadow(0 0 6px rgba(255, 207, 36, 0.9)); }
-.bolo-aura { animation: aura 0.9s ease-in-out infinite alternate; transform-box: view-box; }
-.bolo-sparks { animation: crackle 0.35s steps(2) infinite; }
-@keyframes crackle { 0% { opacity: 1; } 50% { opacity: 0.2; } }
-/* Powered up (gold hair): bigger, stays in front of the board. powering = the moment it happens. */
+/* Bolo stays in front of the board and briefly jumps when the hair transforms. */
 .centre .bolo-wrap { transition: transform 0.35s cubic-bezier(.3, 1.6, .5, 1); z-index: 2; animation: drift 9s ease-in-out infinite; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.3)); }
-/* He floats over the line between the two halves. `translate` (not transform), so it adds to the power-up scale. */
+/* Drift translates Bolo while the transformation animation scales him. */
 @keyframes drift { 0%, 100% { translate: 0 0; } 25% { translate: -30% -10%; } 50% { translate: 0 8%; } 75% { translate: 30% -6%; } }
-.centre .bolo-wrap.powered { transform: scale(1.12); }
 .centre .bolo-wrap.powering { animation: powerup var(--power-duration) ease-out var(--power-offset), drift 9s ease-in-out infinite; }
 @keyframes powerup {
   0% { transform: scale(1); }
   23% { transform: scale(1.03, 0.94) rotate(-5deg); }
   31% { transform: scale(1.3) rotate(4deg); }
   55% { transform: scale(1.06) rotate(-2deg); }
-  100% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
 @media (orientation: portrait) {
   @keyframes powerup {
@@ -116,7 +112,7 @@ main { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
     23% { transform: scale(1, 0.95) rotate(-4deg); }
     31% { transform: scale(1.22) rotate(3deg); }
     55% { transform: scale(1.06) rotate(-2deg); }
-    100% { transform: scale(1.12); }
+    100% { transform: scale(1); }
   }
 }
 .power-flash { position: fixed; inset: 0; z-index: 50; pointer-events: none; overflow: hidden; }
@@ -147,9 +143,8 @@ main { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
   0% { transform: scale(1, 1); } 25% { transform: scale(1.18, 0.82); } 55% { transform: translateY(-14px) scale(0.92, 1.1); } 100% { transform: scale(1, 1); }
 }
 @keyframes talk { from { transform: scaleY(1); } to { transform: scaleY(0.55); } }
-@keyframes aura { from { opacity: 0.25; } to { opacity: 0.7; } }
 @media (prefers-reduced-motion: reduce) {
-  .bolo-wrap.idle .bolo-body, .bolo-wrap.bounce .bolo-body, .bolo-aura, .bolo-sparks, .centre .bolo-wrap, .centre .bolo-wrap.powering, .bolo-eyes,
+  .bolo-wrap.idle .bolo-body, .bolo-wrap.bounce .bolo-body, .centre .bolo-wrap, .centre .bolo-wrap.powering, .bolo-eyes,
   .r-old, .r-new, .half.scored::after, .h-games b.pop, .h-streak, .centre .bolo-wrap.onfire::after { animation: none; }
   .r-old, .half.scored::after { display: none; }
   .power-flash, .fx-confetti, .fx-court { display: none; }
@@ -334,8 +329,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 /* 3 or more points in a row: a flame with the count in the corner of that half, and one on Bolo. */
 .h-streak { position: absolute; right: clamp(8px, 2.6vh, 24px); bottom: clamp(10px, 3vh, 24px); display: flex; flex-direction: column; align-items: center; font-weight: 800; font-size: clamp(13px, 5vh, 34px); line-height: 1.05; white-space: nowrap; text-shadow: 0 2px 0 var(--h-shadow); animation: pop 0.4s cubic-bezier(.3, 1.6, .5, 1); }
 .centre .bolo-wrap.onfire::after { content: '🔥'; position: absolute; right: -22%; top: -8%; font-size: clamp(14px, 6vh, 30px); line-height: 1; animation: flicker 0.5s ease-in-out infinite alternate; transform-origin: 50% 100%; }
-/* Gold hair already says it: no flame on top of the badge. */
-.centre .bolo-wrap.powered.onfire::after { display: none; }
+.centre .bolo-wrap.onfire:has(.bolo-hair.gold)::after { display: none; }
 @keyframes flicker { from { transform: scale(0.9) rotate(-6deg); } to { transform: scale(1.15) rotate(6deg); } }
 .h-games { font-size: clamp(22px, 17vh, 150px); line-height: 1.1; font-weight: 800; color: #fff; background: var(--h-chip); padding: 0 0.4em; border-radius: 0.3em; font-variant-numeric: tabular-nums; }
 .h-games b { font-weight: 700; }
@@ -374,7 +368,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .sets .r td { color: #ff8a93; } .sets .b td { color: #4ade80; }
 .sets sup { font-size: 0.6em; }
 .m-badge { min-height: 1.3em; font-weight: 800; color: var(--gold); text-transform: uppercase; font-size: clamp(13px, 5.5vh, 34px); line-height: 1.1; text-align: center; }
-.m-badge { position: relative; z-index: 3; } /* over Bolo's hair when he is powered up */
+.m-badge { position: relative; z-index: 3; } /* over Bolo's hair during the transformation */
 .m-badge:not(:empty) { background: rgba(11, 21, 48, 0.9); border-radius: 10px; padding: 2px 8px; }
 .centre .bolo-wrap { width: min(100%, 24vh, 150px); width: min(100%, 24svh, 150px); flex: 0 1 auto; cursor: pointer; } /* svh: the height left by the browser bars */
 .m-bubble {
@@ -463,7 +457,6 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
   .c-top { grid-area: top; align-self: center; justify-self: start; padding: 2px 12px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); } .sets { grid-area: sets; justify-self: end; font-size: 20px; }
   .m-badge { grid-area: badge; justify-self: start; text-align: left; font-size: 17px; min-height: 0; }
   .centre .bolo-wrap { grid-area: bolo; width: 84px; padding-top: 14px; }
-  .centre .bolo-wrap.powered { transform: scale(1.12); transform-origin: 30% 60%; }
   .h-streak { flex-direction: row; gap: 0.25em; font-size: clamp(16px, 6vw, 30px); }
   .c-tools { grid-area: tools; }
   .m-bubble { grid-area: bubble; }

@@ -548,6 +548,32 @@ await test('backup: export, wipe, import: everything is back; another app\'s fil
   assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('padel-score.log'))).length, 3);
 });
 
+await test('Golden Point changes only Bolo’s hair and undo restores it', { width: 844, height: 390, setup: { deuce: 'golden', voiceInput: false } }, async (page) => {
+  await start(page);
+  const hair = page.locator('.centre .bolo-hair');
+  for (const team of ['red', 'blue', 'red', 'blue', 'red']) await tap(page, team);
+  assert.equal(await hair.getAttribute('class'), 'bolo-hair');
+  await tap(page, 'blue');
+  assert.equal(await hair.getAttribute('class'), 'bolo-hair gold');
+  const art = await page.evaluate(() => {
+    const render = (sport, gold) => {
+      const box = document.createElement('div');
+      box.innerHTML = Bolo.svg('happy', { gold, sport });
+      const hair = box.querySelector('.bolo-hair');
+      const shape = hair.innerHTML;
+      hair.remove();
+      return { shape, rest: box.innerHTML.replace(/bolo\d+-eyes/g, 'bolo-eyes') };
+    };
+    return ['padel', 'pingpong'].map((sport) => [render(sport, false), render(sport, true)]);
+  });
+  for (const [normal, golden] of art) {
+    assert.notEqual(normal.shape, golden.shape, 'the hair changes shape and colour');
+    assert.equal(normal.rest, golden.rest, 'the rest of Bolo keeps the same artwork');
+  }
+  await page.locator('[data-act=undo]').click();
+  assert.equal(await hair.getAttribute('class'), 'bolo-hair');
+});
+
 await test('costumes: the season\'s hat on every Bolo (hub, scoreboard), sunglasses in summer, none with ?season=none', { width: 844, height: 390 }, async (page) => {
   await page.goto(`${URL_}?season=christmas#/`);
   await page.locator('#heroBolo .kit-costume-christmas').waitFor();

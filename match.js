@@ -555,10 +555,9 @@
       const st = Scoring.stakes(m.state);
       // Gold hair: set point, match point, every golden point (sudden death), and the win.
       const gold = m.state.finished ? m.state.winner !== 'draw' : !!(st.red || st.blue) || Scoring.isGolden(m.state);
-      const shown = m.state.finished ? 'cheer' : gold ? 'fierce' : mood;
+      const shown = m.state.finished ? 'cheer' : mood;
       w.innerHTML = Bolo.svg(shown, { gold });
       if (!gold && wasGold) clearPowerUp();
-      w.classList.toggle('powered', gold && !m.state.finished);
       w.classList.toggle('onfire', !m.state.finished && !!streak());
       if (wasGold === false && gold && !m.state.finished) powerUp(w);
       const remaining = poweringUntil - Date.now();

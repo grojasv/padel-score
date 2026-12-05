@@ -32,9 +32,8 @@ ${head}
 `;
 
 writeFileSync(join(outDir, 'icon.svg'), svg);
-// The whole Bolo, standalone (no CSS, no scripts). A fresh copy of mascot.js, so its gradient ids start at bolo1 again.
-delete require.cache[require.resolve(join(root, 'mascot.js'))];
-writeFileSync(join(root, 'docs', 'mascot.svg'), require(join(root, 'mascot.js')).svg('happy'));
+// The whole Bolo as a standalone SVG for the README and RV Labs shelf.
+writeFileSync(join(root, 'docs', 'mascot.svg'), Bolo.svg('happy') + '\n');
 console.log('icons/icon.svg\ndocs/mascot.svg');
 if (process.argv.includes('--svg-only')) process.exit(0);
 

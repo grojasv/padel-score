@@ -21,9 +21,11 @@
     "ink": "#181723",
     "stroke": 3.5,
     "mode": "top",
-    "head": { "x": 102, "y": 58, "w": 116, "tilt": -8 },
-    "eyes": { "x": 100, "y": 138, "w": 84 },
-    "hand": { "x": 176, "y": 206, "w": 44, "tilt": 8 },
+    "head": { "x": 99, "y": 45, "w": 89, "tilt": -8 },
+    "eyes": { "x": 100, "y": 124, "w": 83 },
+    "seasons": {
+      "santjordi": { "head": { "x": 65, "y": 52, "w": 52, "tilt": -8 } }
+    },
     "pose": "mood-(\\w+)",
     "targets": ".bolo-wrap svg",
     "preview": {
