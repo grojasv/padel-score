@@ -1,6 +1,7 @@
 // Plays real matches in a real browser (Google Chrome through playwright-core): node scripts/test-browser.mjs
 // Needs `npm install` once (dev tooling only) and Google Chrome. Real mouse taps (pointerdown and click, as a finger sends them), a fake speech
-// recognizer for the voice path, and a check that nothing is cut off at the sizes in CLAUDE.md.
+// recognizer for the voice path, and a check that nothing is cut off from the smallest supported screen up (360×640 and 640×360,
+// the skeleton's CONVENTIONS.md § 10), with the browser's text size raised too.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { join, dirname, extname, normalize } from 'node:path';
@@ -44,7 +45,8 @@ const SETUP = { mode: 'singles', deuce: 'advantage', muted: true, voiceInput: tr
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 let passed = 0, failed = 0;
-async function test(name, { width, height, dark = false, setup = {}, sw = false }, fn) {
+// text: the player's text size in per cent, set as the browser's default font size (what a phone's text-size setting does).
+async function test(name, { width, height, dark = false, setup = {}, sw = false, text = 100 }, fn) {
   if (process.env.ONLY && !name.includes(process.env.ONLY)) return; // ONLY=backup node scripts/test-browser.mjs: just those
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', locale: 'es-ES', hasTouch: true, permissions: ['microphone'], serviceWorkers: sw ? 'allow' : 'block' });
   const page = await ctx.newPage();
@@ -54,6 +56,7 @@ async function test(name, { width, height, dark = false, setup = {}, sw = false 
   // Google Chrome on a desktop has a share sheet (bundled Chromium had none). Take it away, so the share card is saved as a download.
   await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined, configurable: true }); });
   if (setup) await page.addInitScript((s) => { if (!localStorage.getItem('padel-score.setup')) localStorage.setItem('padel-score.setup', JSON.stringify(s)); }, { ...SETUP, ...setup }); // setup: null is a new player
+  if (text !== 100) await (await ctx.newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: Math.round(16 * text / 100), fixed: Math.round(13 * text / 100) } });
   try {
     await fn(page, ctx);
     assert.deepEqual(errors, [], 'page errors');
@@ -94,11 +97,53 @@ async function fits(page, selectors, where, { scrolls = false } = {}) {
   }, [selectors, scrolls]);
   assert.deepEqual(bad, [], where);
 }
+// One screen: the element is inside the viewport with the page not scrolled.
+async function onScreen(page, sel, where) {
+  const r = await page.evaluate((s) => { const b = document.querySelector(s).getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, scrolled: scrollY }; }, sel);
+  const { width, height } = page.viewportSize();
+  assert.ok(r.scrolled === 0 && r.top >= -1 && r.bottom <= height + 1 && r.left >= -1 && r.right <= width + 1, `${where}: ${sel} is on screen without scrolling (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)} on ${width}×${height})`);
+}
+// Every piece of a half (name, server, number, games) stays inside its half, and none covers another.
+async function halvesHold(page, where) {
+  const bad = await page.evaluate(() => {
+    const out = [];
+    for (const half of document.querySelectorAll('.half')) {
+      const hb = half.getBoundingClientRect(), parts = [...half.querySelectorAll('.h-name, .h-serve:not(.off), .h-points, .h-games')];
+      for (const e of parts) { const r = e.getBoundingClientRect(); if (r.top < hb.top - 1 || r.bottom > hb.bottom + 1 || r.left < hb.left - 1 || r.right > hb.right + 1) out.push(`${e.className} leaves its half`); }
+      for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+        const a = parts[i].getBoundingClientRect(), b = parts[j].getBoundingClientRect();
+        if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`${parts[i].className} covers ${parts[j].className}`);
+      }
+    }
+    return out;
+  });
+  assert.deepEqual(bad, [], where);
+}
+// A busy board: two sets in the table, 5-4 in the third, 40-15 and match point on the badge (the strip at its tallest).
+async function busyBoard(page) {
+  await page.evaluate(() => {
+    const m = JSON.parse(localStorage.getItem('padel-score.current'));
+    m.setup = { ...m.setup, sport: 'padel', superTiebreak: false }; // a full third set
+    let s = Match.engine(m.setup).init(m.setup);
+    const P = (t) => { s = Scoring.point(s, t).state; }, G = (t) => { for (let i = 0; i < 4; i++) P(t); };
+    for (const t of 'RBRBRBRBRR') G(t === 'R' ? 'red' : 'blue'); // 6-4
+    for (let i = 0; i < 6; i++) { G('red'); G('blue'); } // 6-6, a tie-break
+    for (let i = 0; i < 5; i++) { P('red'); P('blue'); } P('blue'); P('blue'); // 6-7⁵
+    for (let i = 0; i < 4; i++) { G('red'); G('blue'); } G('red'); // 5-4
+    P('red'); P('red'); P('red'); P('blue'); // 40-15, match point
+    m.state = s; localStorage.setItem('padel-score.current', JSON.stringify(m));
+  });
+  await page.reload();
+  await page.locator('.m-overlay[data-act=unlock]').click();
+  await page.locator('.m-overlay').waitFor({ state: 'detached' });
+  await page.locator('.sets').waitFor();
+  await page.waitForTimeout(TAP_MS);
+}
 const BOARD = ['.m-bubble', '.h-streak', '.h-points', '.h-games', '.h-name', '.m-clock', '.undo-big', '.more', '.mic'];
 const SUMMARY = ['.s-title', '.s-team b', '.s-team small', '.s-label'];
 
 // ---------- the scoreboard, landscape, both phone sizes, light and dark ----------
-for (const [width, height] of [[568, 320], [844, 390]]) for (const dark of [false, true]) {
+for (const [width, height] of [[640, 360], [844, 390]]) for (const dark of [false, true]) {
   await test('padel: a game, the summary, deuce, undo, reload', { width, height, dark }, async (page) => {
     await start(page);
     assert.equal(await page.locator('.fx-court path').count(), 5, 'the court is drawn at the start');
@@ -140,6 +185,55 @@ for (const [width, height] of [[568, 320], [844, 390]]) for (const dark of [fals
     assert.equal(await page.locator('.half.h-blue .h-points').textContent(), '40');
   });
 }
+
+// ---------- the smallest supported screen and up (360×640, 640×360): every screen, light and dark ----------
+const SIZES = [[360, 640], [390, 844], [412, 915], [640, 360], [844, 390]];
+const SCREENS = ['.btn', '.sec', '.brand', '.langs', '.hero', '.bubble', '.foot .ver', 'fieldset', 'label', '.back', '.news li', '#clog h3'];
+async function everyScreen(page) { // hub, setup, settings, What's new, changelog: nothing cut off, nothing sideways; the scoreboard: all on one screen
+  for (const [hash, wait] of [['#/', '.hero'], ['#/setup', '#setupForm'], ['#/settings', '#settingsForm'], ['#/news', '.news li'], ['#/changelog', '#clog h3']]) {
+    await page.goto(`${URL_}?p=${hash.slice(2) || 'hub'}${hash}`);
+    await page.locator(wait).first().waitFor();
+    await page.waitForFunction(() => !/intro/.test(document.documentElement.className), null, { timeout: 4000 });
+    await fits(page, SCREENS, hash, { scrolls: true });
+  }
+  await start(page);
+  await fits(page, BOARD, 'scoreboard at 0-0');
+  await halvesHold(page, 'scoreboard at 0-0');
+  await busyBoard(page);
+  await fits(page, [...BOARD, '.sets', '.m-badge'], 'scoreboard with two sets and match point');
+  await halvesHold(page, 'scoreboard with two sets and match point');
+}
+for (const [width, height] of SIZES) for (const dark of [false, true]) {
+  await test('screens fit: hub, setup, settings, What\'s new, changelog, the scoreboard', { width, height, dark }, everyScreen);
+}
+await test('text at 130 % on the floor: screens fit', { width: 360, height: 640, text: 130 }, everyScreen);
+await test('text at 160 % on 390×844: screens fit', { width: 390, height: 844, text: 160 }, everyScreen);
+// One screen: upright at the floor the score and its buttons show without scrolling, from the first point to a match point;
+// and propped sideways (640×360) it stays usable.
+for (const [width, height] of [[360, 640], [640, 360]]) {
+  await test('one screen: the scoreboard shows the score, undo and the menu without scrolling', { width, height }, async (page) => {
+    await start(page);
+    for (const sel of ['.h-red .h-points', '.h-blue .h-points', '.h-red .h-games', '.h-blue .h-games', '.undo-big', '.more', '.mic']) await onScreen(page, sel, 'at 0-0');
+    await busyBoard(page);
+    for (const sel of ['.h-red .h-points', '.h-blue .h-points', '.h-red .h-games', '.h-blue .h-games', '.undo-big', '.more', '.mic', '.sets', '.m-badge']) await onScreen(page, sel, 'at match point');
+    const mic = await page.locator('.mic').boundingBox();
+    assert.ok(mic.width >= 33 && mic.height >= 33, `the mic keeps its round 34 px button (${Math.round(mic.width)}×${Math.round(mic.height)})`);
+    await tap(page, 'blue'); // a tap on a half still scores
+    assert.deepEqual((await state(page)).state.points, { red: 3, blue: 2 });
+    await page.locator('[data-act=undo]').click();
+    assert.deepEqual((await state(page)).state.points, { red: 3, blue: 1 }, 'undo works');
+    await page.locator('[data-act=menu]').click();
+    await fits(page, ['.c-menu button'], 'the menu');
+  });
+}
+await test('voice picker: fits Ajustes at 160 % text on the smallest phone', { width: 360, height: 640, text: 160 }, async (page) => {
+  await page.goto(`${URL_}#/settings`);
+  await page.locator('#voicePick .kit-sp-pick').waitFor();
+  await page.evaluate(() => { // the longest voice name a phone may list
+    const o = document.createElement('option'); o.textContent = 'Microsoft Helena Online (Natural) - Spanish (Spain), a very long voice name'; document.querySelector('#voicePick .kit-sp-pick').append(o); o.selected = true;
+  });
+  await fits(page, ['#voicePick', '#voicePick .kit-sp-pick', '#voicePick .kit-sp-try', 'fieldset'], 'Ajustes → Voz', { scrolls: true });
+});
 
 // ---------- voice, the heard log and its numbers ----------
 await test('voice: «rojo» and «verde» score, a tap is counted apart, the log shows the share', { width: 844, height: 390 }, async (page) => {
@@ -199,7 +293,7 @@ await test('voice out: Bolo\'s lines play as recorded clips, sentence by sentenc
 });
 
 // ---------- a whole match (ping pong to 6), then the hub and its history, portrait, light and dark ----------
-for (const [width, height] of [[320, 568], [390, 844]]) for (const dark of [false, true]) {
+for (const [width, height] of [[360, 640], [390, 844]]) for (const dark of [false, true]) {
   await test('ping pong to 6: finish, history row with the voice share, hub fits', { width, height, dark, setup: { sport: 'pingpong', ppMode: 'singles', ppBestOf: 6 } }, async (page) => {
     await page.goto(URL_);
     await page.locator('.hero').waitFor();
@@ -307,13 +401,13 @@ await test('What\'s new: the footer leads to it, a dot for news not seen, the ch
   const ver = page.locator('.foot .ver a[href="#/news"]');
   assert.equal((await ver.innerText()).trim(), 'Novedades');
   assert.equal((await page.locator('.foot .ver').innerText()).trim(), `Padel Score v${VERSION} · Novedades · RV Labs`, 'the footer line');
-  assert.equal(await page.locator('.foot .dot').count(), 1, 'a player from before this page (saved settings) sees the dot');
+  assert.equal(await page.locator('.foot .kit-dot').count(), 1, 'a player from before this page (saved settings) sees the dot');
   await ver.click();
   await page.locator('.news li').first().waitFor();
   assert.equal(await page.locator('.news li').count(), news.length, 'every entry is listed');
   assert.match(await page.locator('.news li').first().innerText(), new RegExp(`v${news[0].version.replace(/\./g, '\\.')}`));
   assert.ok((await page.locator('.news li').first().innerText()).includes(news[0].text.es), 'Spanish text');
-  assert.equal(await page.locator('.foot .dot').count(), 0, 'seen: the dot goes');
+  assert.equal(await page.locator('.foot .kit-dot').count(), 0, 'seen: the dot goes');
   assert.equal(await page.evaluate(() => localStorage.getItem('padel-score.newsSeen')), String(news[0].id));
   await page.locator('.langs button[data-lang=en]').click();
   assert.ok((await page.locator('.news li').first().innerText()).includes(news[0].text.en), 'English text after the switch');
@@ -327,14 +421,14 @@ await test('What\'s new: the footer leads to it, a dot for news not seen, the ch
   await page.locator('.hero').waitFor();
   await page.reload();
   await page.locator('.hero').waitFor();
-  assert.equal(await page.locator('.foot .dot').count(), 0, 'still seen after a reload');
+  assert.equal(await page.locator('.foot .kit-dot').count(), 0, 'still seen after a reload');
 });
 await test('What\'s new: a new player has nothing new', { width: 390, height: 844, setup: null }, async (page) => {
   await page.goto(URL_);
   await page.locator('.hero').waitFor();
-  assert.equal(await page.locator('.foot .dot').count(), 0, 'no dot on a first visit');
+  assert.equal(await page.locator('.foot .kit-dot').count(), 0, 'no dot on a first visit');
 });
-for (const [width, height] of [[320, 568], [375, 667], [390, 844]]) for (const dark of [false, true]) {
+for (const [width, height] of [[360, 640], [375, 667], [390, 844]]) for (const dark of [false, true]) {
   await test('What\'s new and the changelog fit, ES, CA and EN', { width, height, dark }, async (page) => {
     for (const lang of ['es', 'ca', 'en']) {
       await page.goto(`${URL_}#/news`);
@@ -349,7 +443,7 @@ for (const [width, height] of [[320, 568], [375, 667], [390, 844]]) for (const d
 }
 
 // ---------- the language switch, and the setup and settings screens, portrait ----------
-for (const [width, height] of [[320, 568], [390, 844]]) {
+for (const [width, height] of [[360, 640], [390, 844]]) {
   await test('languages: ES, CA, EN switch and stay; setup and settings open and fit', { width, height }, async (page) => {
     await page.goto(`${URL_}#/`);
     await page.locator('.hero').waitFor();

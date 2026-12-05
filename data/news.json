@@ -1,5 +1,16 @@
 [
   {
+    "id": 10,
+    "version": "0.16.3",
+    "date": "2026-12-05",
+    "emoji": "📱",
+    "text": {
+      "es": "En móviles pequeños el marcador ya cabe entero, también con los sets y la bola de partido.",
+      "ca": "Als mòbils petits el marcador ja hi cap sencer, també amb els sets i la pilota de partit.",
+      "en": "On small phones the whole scoreboard fits now, sets and match point too."
+    }
+  },
+  {
     "id": 9,
     "version": "0.16.2",
     "date": "2026-12-05",

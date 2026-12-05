@@ -1,5 +1,6 @@
 // The app in emulated phones (Google Chrome through playwright-core): node scripts/test-phone.mjs
-// An iPhone (Safari iOS user agent, 390×844 and 375×667) and an Android phone (Chrome Android user agent, 412×915), touch only
+// An iPhone (Safari iOS user agent, 390×844 and 375×667) and Android phones (Chrome Android user agent, 412×915 and the smallest
+// supported screen, 360×640), touch only
 // (no hover, no mouse, no keyboard): every main screen, the scoreboard turned to landscape and back, the install help each
 // platform gets, safe-area insets (viewport-fit=cover, simulated notch and home bar), the app installed (standalone), the
 // update flow and offline, and text not cut off with the phone's text size raised.
@@ -28,6 +29,8 @@ const PHONES = [
   { name: 'iPhone 390×844', ios: true, ua: IOS_UA, width: 390, height: 844, dpr: 3, insets: { top: 47, bottom: 34, left: 0, right: 0 }, land: { top: 0, bottom: 21, left: 47, right: 47 } },
   { name: 'iPhone 375×667', ios: true, ua: IOS_UA, width: 375, height: 667, dpr: 3, insets: { top: 20, bottom: 0, left: 0, right: 0 }, land: { top: 0, bottom: 0, left: 0, right: 0 } },
   { name: 'Android 412×915', ios: false, ua: ANDROID_UA, width: 412, height: 915, dpr: 2.625, insets: { top: 24, bottom: 16, left: 0, right: 0 }, land: { top: 0, bottom: 0, left: 24, right: 16 } },
+  // The smallest supported screen (the skeleton's CONVENTIONS.md § 10): 360×640 upright, { width: 640, height: 360 } turned.
+  { name: 'Android 360×640', ios: false, ua: ANDROID_UA, width: 360, height: 640, dpr: 3, insets: { top: 24, bottom: 0, left: 0, right: 0 }, land: { top: 0, bottom: 0, left: 24, right: 0 } },
 ];
 
 // ---------- a server for the app; the update test raises `bump` to serve a newer sw.js, as a new release would ----------

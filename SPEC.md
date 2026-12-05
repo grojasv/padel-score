@@ -172,7 +172,7 @@ Everything below is remembered between matches.
 
 ## Quality gates
 - Run `npm test` before every commit.
-- Check the hub in portrait at 320×568 and 390×844. Check the scoreboard in landscape at 568×320 and 844×390. Do both in light and dark.
+- The smallest supported screen is 360×640 in portrait and 640×360 in landscape. Check every screen there and at 390×844, 412×915 and 844×390, in light and dark. Upright at 360×640 the scoreboard shows both scores, the games, undo and the menu without scrolling.
 - Voice in and out can only be confirmed on a real phone (Guille, Android Chrome).
 
 ## Release

@@ -350,7 +350,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .centre::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: rgba(255, 255, 255, 0.6); pointer-events: none; }
 /* The clock and the mic share a white pill. */
 .c-top {
-  display: flex; justify-content: center; align-items: center; gap: 4px 6px; max-width: 100%;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 6px; max-width: 100%;
   padding: 2px 8px; border-radius: 999px; background: #f4f6fb; color: #0b1530;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
 }
@@ -361,7 +361,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .m-clock.limit::before { content: '⏳ '; font-size: 0.7em; }
 .m-clock.low { color: var(--gold); animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0.4; } }
-.mic { border: 0; width: 34px; height: 34px; border-radius: 50%; background: #2a3a66; color: #fff; cursor: pointer; font-size: 18px; position: relative; display: flex; align-items: center; justify-content: center; padding: 0; }
+.mic { flex: none; border: 0; width: 34px; height: 34px; border-radius: 50%; background: #2a3a66; color: #fff; cursor: pointer; font-size: 18px; position: relative; display: flex; align-items: center; justify-content: center; padding: 0; }
 .mic::after { content: ''; position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; border-radius: 50%; background: #7a86a6; border: 2px solid #0b1530; }
 .mic[data-state="listening"]::after { background: #2ee66b; }
 .mic[data-state="paused"]::after { background: #7a86a6; }
@@ -452,12 +452,16 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
   .h-red + .centre { --c-a: var(--half-red-dark); --c-b: var(--half-green-dark); }
   .h-blue + .centre { --c-a: var(--half-green-dark); --c-b: var(--half-red-dark); }
   .centre::before { left: 0; right: 0; top: 50%; bottom: auto; width: auto; height: 3px; margin: -1.5px 0 0; }
-  .h-points { font-size: clamp(72px, 34vw, 200px); }
+  /* Each half is a size container: the number and the games take the height the half really has, so the name, the
+     server, the number and the games all stay inside it on a 360×640 phone, even with the sets and a badge in the strip. */
+  .half { container-type: size; }
+  .h-points { font-size: clamp(48px, min(34vw, 44cqh), 200px); }
   .h-name { font-size: clamp(14px, 5vw, 24px); }
-  .h-games { font-size: clamp(20px, 12vw, 56px); }
+  .h-games { font-size: clamp(18px, min(12vw, 19cqh), 56px); }
   .h-serve { font-size: clamp(14px, 5vw, 26px); }
-  .centre { grid-column: 1; grid-row: auto; width: auto; justify-self: stretch; pointer-events: auto; background: linear-gradient(180deg, var(--c-a) 50%, var(--c-b) 50%); display: grid; grid-template-columns: 84px 1fr; grid-template-areas: 'bolo top' 'bolo sets' 'bolo badge' 'tools tools' 'bubble bubble' 'hint hint'; align-items: center; gap: 4px 10px; padding: 6px 10px; }
-  .c-top { grid-area: top; align-self: center; justify-self: start; padding: 2px 12px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); } .sets { grid-area: sets; justify-self: start; } .m-badge { grid-area: badge; justify-self: start; text-align: left; }
+  .centre { grid-column: 1; grid-row: auto; width: auto; justify-self: stretch; pointer-events: auto; background: linear-gradient(180deg, var(--c-a) 50%, var(--c-b) 50%); display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-areas: 'bolo top sets' 'bolo badge sets' 'tools tools tools' 'bubble bubble bubble' 'hint hint hint'; align-items: center; gap: 4px 10px; padding: 6px 10px; }
+  .c-top { grid-area: top; align-self: center; justify-self: start; padding: 2px 12px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); } .sets { grid-area: sets; justify-self: end; font-size: 20px; }
+  .m-badge { grid-area: badge; justify-self: start; text-align: left; font-size: 17px; min-height: 0; }
   .centre .bolo-wrap { grid-area: bolo; width: 84px; padding-top: 14px; }
   .centre .bolo-wrap.powered { transform: scale(1.12); transform-origin: 30% 60%; }
   .h-streak { flex-direction: row; gap: 0.25em; font-size: clamp(16px, 6vw, 30px); }
@@ -561,7 +565,4 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .setup h2 + fieldset, .setup > h2 { margin-top: 0; }
 
 /* The voice picker in Ajustes → Voz (drawn by kit/speech.js) */
-.voice-pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 4px 0 2px; min-width: 0; }
-.voice-pick .kit-sp-hint { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.35; }
-.voice-pick .kit-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.voice-pick select { flex: 1 1 100%; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line, currentColor); background: var(--card, transparent); color: inherit; }
+.voice-pick .kit-sp-hint { color: var(--muted); font-size: 13px; line-height: 1.35; }
