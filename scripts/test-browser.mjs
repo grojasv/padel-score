@@ -11,11 +11,14 @@ let chromium;
 try { ({ chromium } = await import('playwright-core')); } catch { console.error('playwright-core is missing: run `npm install` first'); process.exit(1); }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// The update test raises `bump` to serve a newer sw.js (its cache name gets -next1, -next2…), as a new release would.
+let bump = 0;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   try {
-    const body = await readFile(join(root, path.endsWith('/') ? `${path}index.html` : path));
+    let body = await readFile(join(root, path.endsWith('/') ? `${path}index.html` : path));
+    if (bump && path === '/sw.js') body = body.toString().replace(/const CACHE = '([^']+)'/, `const CACHE = '$1-next${bump}'`);
     res.writeHead(200, { 'content-type': TYPES[extname(path)] || (path.endsWith('/') ? 'text/html' : 'application/octet-stream') }).end(body);
   } catch { res.writeHead(404).end(); }
 });
@@ -41,17 +44,17 @@ const SETUP = { mode: 'singles', deuce: 'advantage', muted: true, voiceInput: tr
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 let passed = 0, failed = 0;
-async function test(name, { width, height, dark = false, setup = {} }, fn) {
-  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', locale: 'es-ES', hasTouch: true, permissions: ['microphone'], serviceWorkers: 'block' });
+async function test(name, { width, height, dark = false, setup = {}, sw = false }, fn) {
+  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', locale: 'es-ES', hasTouch: true, permissions: ['microphone'], serviceWorkers: sw ? 'allow' : 'block' });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(fakeSpeech);
   // Google Chrome on a desktop has a share sheet (bundled Chromium had none). Take it away, so the share card is saved as a download.
   await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined, configurable: true }); });
-  await page.addInitScript((s) => { if (!localStorage.getItem('padel-score.setup')) localStorage.setItem('padel-score.setup', JSON.stringify(s)); }, { ...SETUP, ...setup });
+  if (setup) await page.addInitScript((s) => { if (!localStorage.getItem('padel-score.setup')) localStorage.setItem('padel-score.setup', JSON.stringify(s)); }, { ...SETUP, ...setup }); // setup: null is a new player
   try {
-    await fn(page);
+    await fn(page, ctx);
     assert.deepEqual(errors, [], 'page errors');
     passed++;
   } catch (e) { failed++; console.error(`✗ ${name} (${width}×${height}${dark ? ' dark' : ''})\n  ${e.message.split('\n').slice(0, 6).join('\n  ')}`); }
@@ -258,6 +261,69 @@ for (const [width, height] of [[320, 568], [390, 844]]) {
     await fits(page, ['.back', '.btn', 'fieldset', 'label'], 'settings in English', { scrolls: true });
   });
 }
+
+// ---------- updates and offline, with a real service worker ----------
+// The page opens with no worker (a first install), so the first takeover must not reload it, but every later release
+// in the same session must, once the app is free: a match on the scoreboard and names typed on the setup screen wait.
+await test('updates: no reload on first install, waits for the match and the setup, reloads once, keeps the match, offline', { width: 390, height: 844, sw: true }, async (page, ctx) => {
+  const VERSION = (await readFile(join(root, 'app.js'), 'utf8')).match(/const VERSION = '([^']+)'/)[1];
+  const cacheIs = (name) => page.waitForFunction((v) => navigator.serviceWorker.controller && caches.keys().then((k) => k.length === 1 && k[0] === v), name, { timeout: 8000, polling: 200 });
+  const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // the app comes back to the screen
+  bump = 0;
+  await page.goto(URL_);
+  await page.locator('.hero').waitFor();
+  await page.evaluate(() => { window.__same = 1; });
+  await cacheIs(`padel-score-${VERSION}`);
+  await page.waitForTimeout(400);
+  assert.equal(await page.evaluate(() => window.__same), 1, 'the first install does not reload the page');
+
+  // A release comes out during a match: it waits until you leave the scoreboard.
+  await start(page);
+  await tap(page, 'red'); await tap(page, 'blue'); await tap(page, 'red');
+  const before = await state(page);
+  bump = 1;
+  await comeBack();
+  await cacheIs(`padel-score-${VERSION}-next1`);
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(() => window.__same), 1, 'no reload in the middle of a match');
+  assert.ok(await page.locator('.board').isVisible(), 'the scoreboard stays');
+  await tap(page, 'red'); // still playing on the old code
+  page.once('dialog', (d) => d.accept()); // «¿Salir del partido?»
+  const reloaded = page.waitForEvent('load', { timeout: 5000 });
+  await page.locator('[data-act=menu]').click();
+  await page.locator('[data-act=exit]').click();
+  await reloaded;
+  await page.locator('.hero').waitFor();
+  assert.equal(await page.evaluate(() => window.__same), undefined, 'reloaded once the match was left');
+  const after = await state(page);
+  assert.deepEqual(after.state.points, { red: before.state.points.red + 1, blue: before.state.points.blue }, 'the reload keeps the match, with the last point');
+  assert.ok(await page.locator('#continueBtn').isVisible(), 'the match can be continued');
+
+  // Another release in the same session (the page now has a worker): names typed and not started wait too.
+  await page.locator('a[href="#/setup"]').first().click();
+  await page.locator('#setupForm input[name=red0]').fill('Ana');
+  await page.evaluate(() => { window.__same = 2; });
+  bump = 2;
+  await comeBack();
+  await cacheIs(`padel-score-${VERSION}-next2`);
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(() => window.__same), 2, 'no reload while names are typed on the setup screen');
+  assert.equal(await page.locator('#setupForm input[name=red0]').inputValue(), 'Ana', 'the typed name stays');
+  const reloaded2 = page.waitForEvent('load', { timeout: 5000 });
+  await page.locator('.back').click();
+  await reloaded2;
+  await page.locator('.hero').waitFor();
+  assert.equal(await page.evaluate(() => window.__same), undefined, 'reloaded on leaving the setup screen');
+
+  // Offline: the app and its data come from the cache.
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.locator('.hero').waitFor();
+  await page.locator('a[href="#/setup"]').first().click();
+  await page.locator('#setupForm').waitFor();
+  await ctx.setOffline(false);
+  bump = 0;
+});
 
 await browser.close();
 server.close();
