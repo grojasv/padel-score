@@ -112,6 +112,9 @@ Everything below is remembered between matches.
 - On a game: "Juego rojo. Cuatro-tres rojo." On a set: "Set azul, seis-cuatro." On the match: winner + score, plus a line from the `finish` pool. A short Bolo comment from `lines.json` comes on games and sets only, never on each point.
 - Special moments: set point, match point ("punto de partido"), cambio de campo, tie-break, time warnings, and the last game.
 - Lines are short (under about 12 words), with no emoji. Voices are `es-ES`, `ca-ES` and `en-GB`. If there is no `ca-ES` voice, fall back to ES and show a note, as gym-coach does.
+- **Recorded voice (0.16.0):** `kit/speech.js` plays a Spanish line as recorded clips, one per sentence, when every sentence has one
+  (423 clips from `speech/phrases.mjs`, recorded with Piper by `npm run speech`); otherwise the phone's best voice reads the whole line.
+  Not recorded: the end-of-match summary (every set in one sentence), players' names, Catalan and English. Ajustes → Voz picks the phone's voice.
 
 ## Voice in (`voice.js`)
 - Uses Web Speech `SpeechRecognition` / `webkitSpeechRecognition`, `continuous` + `interimResults`, in the language of the UI.
@@ -130,7 +133,7 @@ Everything below is remembered between matches.
 - **Anti-echo:**
   - Recognition is aborted before every `speak()` and restarted 700 ms after the speech ends.
   - Each call has an id, so the late `onend` of a cancelled call cannot reopen the mic.
-  - A fallback timer restarts it, because `onend` is unreliable: the estimated length, re-armed while `speechSynthesis.speaking` is still true.
+  - `Kit.speech.say(text, { onEnd })` reports the end once; a safety timer (three times the estimated length) restarts it if a phone never does.
   - Commands are dropped while Bolo speaks and for 700 ms after.
 - **Keep-alive:** Chrome ends recognition after silence or about a minute, so the loop restarts it on `onend`/`onerror`, with backoff on `not-allowed`/`network` errors. The mic dot shows the state: green listening, grey paused, red error with a tap to retry.
 - **De-dup:** one command per result. The same command within 1.5 s is ignored, and final results are preferred over interim ones.

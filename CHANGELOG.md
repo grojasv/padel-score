@@ -2,6 +2,25 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.16.0] - 2026-12-05
+### Added
+- **Bolo's Spanish voice is recorded.** Every Spanish line he says during a match (each score, game, set, tie-break, set point,
+  undo, the score on request, the start, pause, resume and time warnings, and his comments) is a clip recorded with Piper, an
+  open-source voice, and plays the same on every phone. A line is said sentence by sentence, so a score built from parts is
+  covered. The clips (423, about 3.6 MB) are downloaded in the background and kept for offline use, across releases.
+- **Ajustes → Voz: choose the phone's voice** for what has no recording (Catalan, English, players' names, the score summary at
+  the end of a match). The phone's voices are ranked, so the robotic ones no phone wants are never picked by themselves.
+### Changed
+- Voice out runs on the RV Labs kit's `kit/speech.js` (the kit goes from 1.0.0 to 1.1.0).
+  The phone's voice speaks at its natural rate (it was 1.05). The mic is still held while Bolo talks and for 700 ms after.
+- Every spoken line ends with punctuation, so a sentence has one recording wherever it falls.
+- `npm run speech` records what is missing (`speech/phrases.mjs` plays thousands of matches through the real engines to list every
+  sentence); `npm test` fails when a Spanish sentence has no clip.
+- Service worker cache `padel-score-0.16.0`; the clip cache `padel-score-speech` survives releases.
+### Tested
+- 4,000 random matches through the engines: 100% of spoken Spanish lines are recordings, except the end-of-match summary.
+- A browser test plays the clips with the mic held; a real Chrome run played real clips to the end.
+
 ## [0.15.0] - 2026-12-05
 ### Added
 - **Bolo dresses up for the day.** A Santa hat from 1 December to 6 January, a witch hat at Halloween, a party hat on his birthday (6 November) and a gold one on New Year's Day, a rose on Sant Jordi and sunglasses in July and August. On every Bolo: the hub, What's new, the scoreboard and the finish screen. The hats sit on his hair, and the hub leaves room above him so a hat never covers the sport switch.

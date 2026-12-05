@@ -3,7 +3,7 @@
 // The shared parts run on the RV Labs kit (kit/, never edited here; docs/KIT.md in rvlabs-skeleton): languages, the footer
 // with the install button, What's new and the changelog, updates, backup (in Ajustes), costumes and secrets.
 (() => {
-  const VERSION = '0.15.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.16.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'padel-score';
   const STORE = 'padel-score'; // the storage prefix: every key is padel-score.<key>
@@ -365,6 +365,7 @@
           <p class="help">${esc(t(pp ? TEXT.sidesHelpPP : TEXT.sidesHelp))}</p></fieldset>
         <fieldset><legend>${esc(t(TEXT.voice))}</legend>
           <label class="check"><input type="checkbox" name="talk"${s.muted ? '' : ' checked'}> ${esc(t(TEXT.talk))}</label>
+          ${window.Kit?.speech ? '<div class="voice-pick" id="voicePick"></div>' : ''}
           ${voiceOk ? `<label class="check"><input type="checkbox" name="listen"${s.voiceInput ? ' checked' : ''}> ${esc(t(TEXT.listen))}</label>
           <label class="check sub"><input type="checkbox" name="strict"${s.strict ? ' checked' : ''}> ${esc(t(TEXT.strict))}</label>
           <p class="help">${esc(t(TEXT.voiceHelp))}</p>
@@ -391,6 +392,9 @@
       $('savedNote').textContent = `✓ ${t(TEXT.saved)}`;
     });
     $('micTest')?.addEventListener('click', (e) => micTest(e.currentTarget));
+    // Which of the phone's voices reads what has no recording (Catalan, English, players' names). kit/speech.js draws it.
+    const pick = $('voicePick');
+    if (pick) { window.Kit.speech.section(pick); pick.addEventListener('change', (e) => e.stopPropagation()); }
   }
 
   // Mic check (Ajustes): permission state before, the permission request (inside the tap, so Chrome can show its
