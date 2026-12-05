@@ -3,9 +3,21 @@
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
 ## [0.15.0] - 2026-12-05
+### Added
+- **Bolo dresses up for the day.** A Santa hat from 1 December to 6 January, a witch hat at Halloween, a party hat on his birthday (6 November) and a gold one on New Year's Day, a rose on Sant Jordi and sunglasses in July and August. On every Bolo: the hub, What's new, the scoreboard and the finish screen. The hats sit on his hair, and the hub leaves room above him so a hat never covers the sport switch.
+- **Your data** (Ajustes → Tus datos): «Exportar mis datos» saves your settings and names, the history, a match in progress and the language to a file (the share sheet on a phone); «Importar» brings it back on this or another phone, after saying what the file holds and asking. A file from another app is refused.
+- **Secrets.** Bolo has a few, never during a match (how to find them is in `SPEC.md`, not here: this page is in the app). New line pool `secret` in `data/lines.json`.
 ### Changed
-- **The shared parts run on the RV Labs kit** (`kit/`, a checked copy from rvlabs-skeleton): languages, the footer and the install button, What's new and the changelog, updates and the intro's decision. `app.json` says what the app is.
+- **The shared parts run on the RV Labs kit** (`kit/`, a checked copy from rvlabs-skeleton): languages, the footer and the install button, What's new and the changelog, updates and the intro's decision. Everything looks and works as before, except:
+  - The footer reads «Padel Score v0.15.0 · Novedades · RV Labs»: only «Novedades» is a link now, and the version is plain text.
+  - On an iPhone the install help now gives the iPhone steps (Share, then «Añadir a pantalla de inicio») instead of the browser-menu steps.
+  - The first language is also picked from the phone's other preferred languages, not only the first one.
+- **`app.json`** says what the app is; the head tags, the README header and the manifest are written from it (`node kit/tools/app-json.mjs`). The README pitch now matches the link preview: "Bolo keeps your padel score and calls every point out loud."
 - Service worker cache `padel-score-0.15.0`; the kit files and `app.json` are cached for offline use.
+### Tested
+- `npm test` also runs the kit check, the app.json check and the new `scripts/test-phone.mjs`: an emulated iPhone (390×844, 375×667) and Android phone (412×915), touch only: the hub, Ajustes, What's new, a match set up upright, played in landscape and turned back; the install help each phone gets; the notch and home bar (simulated insets); the installed app; an update and offline; the text at 130 %. CI runs it on every push (`.github/workflows/test.yml`).
+- `test-browser.mjs`: a backup round trip with a real player's data (export, wipe, import, every key back byte for byte; another app's file refused); the costumes on the hub and the scoreboard; the secrets, and nothing during a match.
+- Every season on every mood of Bolo (and gold and ping pong), light and dark, with the kit's contact sheet. Screenshots at 320×568, 390×844, 568×320 and 844×390, light and dark.
 
 ## [0.14.0] - 2026-12-05
 ### Changed

@@ -19,6 +19,14 @@ Decisions taken with Guille on 2026-11-06 in the planning session. The shell is 
   - the CLAUDE.md / SPEC.md / README.md layout
 - `manifest.webmanifest`: `orientation: "any"` (the hub is portrait, the scoreboard is landscape). Orientation lock only works in fullscreen, so the scoreboard shows a "turn your phone" hint in portrait and still works there with a stacked layout as fallback.
 
+### On the RV Labs kit (since 0.15.0)
+- The shared parts come from the kit in `kit/` (a checked copy from `grojasv/rvlabs-skeleton`, never edited here): the language switch (`Kit.i18n`), the footer and the install button with the iPhone or browser-menu help (`Kit.footer`, `Kit.install`), What's new and the changelog (`Kit.news`; the page around the list, with Bolo, stays the app's), updates (`Kit.update`), the intro's decision in `<head>` (`kit/intro.js`; Bolo's drop-in on the hub itself stays the app's), backup, costumes and secrets.
+- `app.json` says what the app is, and the head tags, the README header and the manifest are written from it.
+- **Busy:** a match on the scoreboard, or names typed on the setup screen and not started. While busy there is no update reload, no secret and no party.
+- **Backup** (Ajustes → Tus datos): «Exportar mis datos» saves every `padel-score.*` key to `padel-score-YYYY-MM-DD.json` (the share sheet on a phone, a download elsewhere); «Importar» checks the file is a Padel Score copy, says what it holds (matches in the history, a match in progress, settings), asks, replaces and reloads.
+- **Costumes** (`app.json` `costume`, `Kit.season`): by the phone's date, Bolo wears a Santa hat (1 Dec to 6 Jan), a witch hat (24 to 31 Oct), a party hat (his birthday, 6 Nov, and a gold one on 1 Jan), a rose (23 Apr) or sunglasses (July and August), on every Bolo on screen. The hats sit on his hair; the hub and What's new leave room above him. `?season=<name>` or `?season=none` forces one.
+- **Secrets** (`Kit.secrets`): 5 quick taps on Bolo on the hub say a line from the pool `secret`; the Konami code or a long press on the version in the footer makes Bolos rain (a still row with reduced motion).
+
 ## Files
 - `index.html`, `style.css`: the shell. Tokens on `:root`, light and dark. Red team `--red`, blue team `--blue`.
 - `app.js`: the hub (Bolo, Start match, setup, history), languages, install, footer, `VERSION`.
@@ -151,6 +159,7 @@ Everything below is remembered between matches.
 - Icons come from `Bolo.head()` via `make-icons.mjs`.
 
 ## Data
+- Every key is under `padel-score.`; the kit keeps `lang` (the language), `newsSeen` (the newest What's new seen) and `backupAt` (the last backup) there too.
 - `padel-score.setup`: the last setup (defaults).
 - `padel-score.current`: the match in progress (config + state + undo stack + clock start/pauses).
 - `padel-score.log`: finished matches `{ at, config, sets: [[6,4],[3,6],[10,8,'stb']], winner: 'red'|'blue'|'draw', minutes, endedBy: 'score'|'time'|'abandoned' }`.

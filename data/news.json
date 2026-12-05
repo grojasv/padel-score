@@ -1,5 +1,16 @@
 [
   {
+    "id": 7,
+    "version": "0.15.0",
+    "date": "2026-12-05",
+    "emoji": "🎅",
+    "text": {
+      "es": "¡Me visto según el día! En Navidad llevo gorro, y otros días ya verás. En Ajustes → Tus datos puedes guardar una copia de tus partidos y pasarla a otro teléfono. Y tengo algún secreto… tócame y lo descubres.",
+      "ca": "Em vesteixo segons el dia! Per Nadal porto barret, i altres dies ja ho veuràs. A Ajustos → Les teves dades pots desar una còpia dels teus partits i passar-la a un altre telèfon. I tinc algun secret… toca’m i el descobreixes.",
+      "en": "I dress up for the day! At Christmas I wear a hat, and on other days you’ll see. In Settings → Your data you can save a copy of your matches and move it to another phone. And I have a secret or two… tap me and find out."
+    }
+  },
+  {
     "id": 6,
     "version": "0.14.0",
     "date": "2026-12-05",
