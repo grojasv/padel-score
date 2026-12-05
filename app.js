@@ -155,13 +155,12 @@
 
   // ---------- intro: once per app open, Bolo drops in and the hub pops into place (style.css, .intro) ----------
   // A tap skips it and still does what it was meant to do. Not shown with "reduce motion" or when a match is open.
-  // ?intro in the URL plays it again (for testing and screenshots).
+  // ?intro in the URL plays it again (for testing and screenshots). The <head> script in index.html decides it before
+  // the first paint and hides the app (.intro-wait); it starts here, in the same frame as the hub is drawn.
   function playIntro() {
-    let seen = true;
-    try { seen = !!sessionStorage.getItem('padel-score.intro'); sessionStorage.setItem('padel-score.intro', '1'); } catch { /* private mode: no intro */ }
-    if (new URLSearchParams(location.search).has('intro')) seen = false;
-    if (seen || Fx.calm() || /^#\/(match|setup|settings)/.test(location.hash)) return;
     const root = document.documentElement;
+    if (!root.classList.contains('intro-wait')) return; // not this time, or the safety timer already showed the app
+    root.classList.remove('intro-wait');
     const end = () => { root.classList.remove('intro'); document.removeEventListener('pointerdown', end, true); };
     root.classList.add('intro');
     document.addEventListener('pointerdown', end, true);

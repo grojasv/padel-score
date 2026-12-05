@@ -145,6 +145,8 @@ main { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
 }
 
 /* ---------- intro: once per app open (app.js adds .intro to <html> for under 2 s; a tap removes it) ---------- */
+/* Until it starts, the <head> script in index.html hides the app (.intro-wait), so the hub never shows before it. */
+.intro-wait body > * { visibility: hidden; }
 .brand i { font-style: normal; display: inline-block; }
 .intro .brand i { animation: letter-in 0.4s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(var(--i) * 45ms); }
 .intro .hero .bolo-wrap { animation: drop-in 0.95s cubic-bezier(.3, .7, .4, 1) both; transform-origin: 50% 100%; }
