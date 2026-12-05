@@ -2,6 +2,16 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.14.0] - 2026-12-05
+### Changed
+- **The scoreboard has no dark band in the middle.** The two halves fill the screen and meet at a white line. The clock, the mic, the sets, Bolo, Deshacer and ••• float over that line, and a tap between them counts for the half below. Bolo drifts slowly over the line (not with reduced motion).
+- **New colours for the two halves, to tell them apart from far away.** Red is deeper, with white numbers. Green is bright, with dark numbers, a dark serve ring and a dark server pill. The sides now differ in lightness and not only in hue. The names stay «rojo» and «verde», on screen and by voice. The summary between games and the confetti use the same pair.
+- Upright, the strip between the halves takes their colours.
+- **Bolo is about twice as big on the scoreboard.** Deshacer is no longer a big gold button: it and ••• are two small outlined buttons side by side, and the room goes to Bolo. Powered up he grows less (1.12), since he starts bigger.
+- Service worker cache `padel-score-0.14.0`.
+### Tested
+- Screenshots at 844×390, 568×320, 390×844 and 320×568, padel and ping pong, with the sets showing and a golden point.
+
 ## [0.13.0] - 2026-12-05
 ### Added
 - **What's new** (`#/news`): a short page for players, in Bolo's words, in ES, CA and EN, from `data/news.json`. The footer now reads «Padel Score v0.13.0 · Novedades» and leads to it, with a red dot while there is news you have not seen (a new player has nothing new; a player from before this page sees the dot once). Below the news, a link opens this technical changelog inside the app (`#/changelog`). Both work offline.

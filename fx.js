@@ -26,7 +26,7 @@
     return flash;
   }
 
-  const SHADES = { red: ['#e63946', '#ff8a93', '#b8202d'], blue: ['#0f8a3c', '#4ade80', '#06603a'] };
+  const SHADES = { red: ['#d81f33', '#ff8a93', '#9c0f22'], blue: ['#86dc2a', '#4ade80', '#0f8a3c'] };
   // n pieces in the team's colour, falling over the whole screen: about 30 for a game, 70 for a set, 140 for the match.
   function confetti(team, n = 30) {
     if (calm()) return;
