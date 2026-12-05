@@ -11,5 +11,21 @@
   "repo": "https://github.com/grojasv/padel-score",
   "prefix": "padel-score",
   "birthday": "11-06",
-  "shelf": { "blurb": "Bolo keeps the score of your padel match and calls every point out loud.", "color": "#1f5fbf", "wide": [false, true] }
+  "shelf": { "blurb": "Bolo keeps the score of your padel match and calls every point out loud.", "color": "#1f5fbf", "wide": [false, true] },
+  "costume": {
+    "into": ".bolo-body",
+    "ink": "#181723",
+    "stroke": 3.5,
+    "mode": "top",
+    "head": { "x": 102, "y": 58, "w": 116, "tilt": -8 },
+    "eyes": { "x": 100, "y": 138, "w": 84 },
+    "hand": { "x": 176, "y": 206, "w": 44, "tilt": 8 },
+    "pose": "mood-(\\w+)",
+    "targets": ".bolo-wrap svg",
+    "preview": {
+      "scripts": ["mascot.js"],
+      "svg": "Bolo.svg(pose === 'gold' ? 'cheer' : pose === 'pp' ? 'happy' : pose, { gold: pose === 'gold', sport: pose === 'pp' ? 'pingpong' : 'padel' })",
+      "poses": ["idle", "happy", "fierce", "sad", "cheer", "gold", "pp"]
+    }
+  }
 }

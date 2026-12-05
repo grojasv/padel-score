@@ -78,5 +78,10 @@
     "es": ["¡En racha!", "¡Cinco seguidos!", "¡Imparable!"],
     "ca": ["En ratxa!", "Cinc seguits!", "Imparable!"],
     "en": ["On fire!", "Five in a row!", "Unstoppable!"]
+  },
+  "secret": {
+    "es": ["¡Para, que me pongo dorado sin punto de oro!", "¡Cosquillas en el pelo no, que me despeino!", "Shhh, nadie sabe que soy la pelota más rápida."],
+    "ca": ["Para, que em poso daurat sense punt d’or!", "Pessigolles als cabells no, que em despentino!", "Xxt, ningú sap que soc la pilota més ràpida."],
+    "en": ["Stop, I’ll go gold without a golden point!", "No tickling my hair, you’ll mess it up!", "Shhh, nobody knows I’m the fastest ball around."]
   }
 }

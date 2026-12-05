@@ -261,6 +261,10 @@ form[data-mode="singles"] .p2 { display: none; }
 
 /* ---------- What's new (#/news) and the technical changelog (#/changelog) ---------- */
 .news-hero { grid-template-columns: clamp(84px, 26vw, 120px) 1fr; margin: 0 0 12px; }
+/* A seasonal hat (kit/season.js, app.json costume) rises above Bolo's box: room for it, so it never covers the sport
+   switch or ‹ Volver. Sunglasses (summer) stay inside the box. */
+:root[data-season]:not([data-season="summer"]) .hero { margin-top: calc(8px + clamp(40px, 16vw, 60px)); }
+:root[data-season]:not([data-season="summer"]) .news-hero { margin-top: clamp(18px, 8vw, 30px); }
 .news-hero .bubble { font-size: 16px; }
 .news { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
 .news li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; padding: 12px; background: var(--card); border: 2px solid var(--line); border-left: 8px solid var(--court); border-radius: var(--radius); }
