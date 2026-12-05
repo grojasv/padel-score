@@ -7,7 +7,7 @@ The app is plain HTML, CSS and JavaScript, with no build step.
 - `scoring.js`: the padel and tennis scoring rules (pure, tested). `pingpong.js`: the ping pong rules.
 - `match.js`: the scoreboard. `voice.js`: voice commands.
 - `mascot.js`: Bolo (SVG). `data/lines.json`: his lines.
-- `scripts/`: tests, the lines validator and the icon generator.
+- `scripts/`: tests, the validator (lines, version, service worker files, index.html tags) and the icon generator (`node scripts/make-icons.mjs`).
 
 ## Run locally
 ```bash
@@ -17,7 +17,7 @@ Then open http://localhost:8767/.
 
 ## Tests
 ```bash
-npm install   # once: Playwright, for the browser test
+npm install   # once: playwright-core, which drives your Google Chrome for the browser test and the icons
 npm test
 ```
 
