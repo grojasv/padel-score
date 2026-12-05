@@ -118,7 +118,7 @@ const bigText = (page, k) => page.evaluate((k) => {
   const base = all.map((e) => parseFloat(getComputedStyle(e).fontSize));
   all.forEach((e, i) => { e.style.fontSize = `${(base[i] * k).toFixed(1)}px`; });
 }, k);
-const ZOOM = Number(process.env.TEXT_ZOOM) || 1.3; // TEXT_ZOOM=2 node scripts/test-phone.mjs: try larger
+const ZOOM = Number(process.env.TEXT_ZOOM) || 1.6; // TEXT_ZOOM=2 node scripts/test-phone.mjs: try larger
 const HUB = ['.btn', '.sec', '.brand', '.langs', '.bubble', '.sport button', '.history li', '.h-row', '.foot .ver', '.kit-install'];
 const SETTINGS = ['.back', 'legend', 'label', '.help', '.seg span', '.btn', '.data-card h2', '.kit-bk-hint'];
 const SETUPS = ['.back', 'legend', '#setupForm h2', '#setupForm h3', '.seg span', '.rules', '#setupForm .btn'];

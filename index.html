@@ -25,8 +25,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <!-- The intro is decided here, before the first paint (a blocking script, kit/intro.js), so the hub never shows before it.
        Once per app open, never on the match, setup, settings or news screens, never with reduce motion; ?intro forces it.
-       .intro-wait hides the app until app.js starts the intro; a safety timer shows it after 3.5 s whatever happens. -->
-  <script src="kit/intro.js" data-id="padel-score" data-class="intro-wait" data-hub="^(?!#/(match|setup|settings|news|changelog))"></script>
+       kit-intro (kit.css) hides the app until app.js starts the intro; a safety timer shows it after 3.5 s whatever happens. -->
+  <script src="kit/intro.js" data-id="padel-score" data-hub="^(?!#/(match|setup|settings|news|changelog))"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Oswald:wght@600..700&family=Rubik:wght@400..800&display=swap">

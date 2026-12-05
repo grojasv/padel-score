@@ -247,7 +247,7 @@ await test('intro: skip, no replay, ?intro, reduced motion; RV Labs link in the 
     const frames = window.__frames = [];
     const look = () => {
       const root = document.documentElement, top = document.querySelector('.top');
-      frames.push({ intro: root.classList.contains('intro'), wait: root.classList.contains('intro-wait'), parsed: !!top, shown: !!top && getComputedStyle(top).visibility !== 'hidden' });
+      frames.push({ intro: root.classList.contains('intro'), wait: root.classList.contains('kit-intro'), parsed: !!top, shown: !!top && getComputedStyle(top).visibility !== 'hidden' });
       if (!root.classList.contains('intro') && frames.length < 300) requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
@@ -444,6 +444,15 @@ await test('costumes: the season\'s hat on every Bolo (hub, scoreboard), sunglas
   await page.locator('#heroBolo').click(); // Bolo is drawn again (cheer): he is dressed again
   await page.waitForTimeout(100);
   assert.equal(await page.locator('#heroBolo .kit-costume').count(), 1, 'dressed again after a redraw, once');
+  // The hat has its room (--kit-hat-room-px on Bolo's holder): it never covers the sport switch, nor ‹ Volver on What's new.
+  const under = async (above, hat) => {
+    const [a, h] = [await page.locator(above).boundingBox(), await page.locator(hat).boundingBox()];
+    assert.ok(h.y >= a.y + a.height - 1, `the hat (top ${Math.round(h.y)}) stays under ${above} (bottom ${Math.round(a.y + a.height)})`);
+  };
+  await under('.sport', '#heroBolo .kit-costume');
+  await page.goto(`${URL_}?season=christmas#/news`);
+  await page.locator('.news-hero .kit-costume-christmas').waitFor();
+  await under('.back', '.news-hero .kit-costume');
   await page.goto(`${URL_}?season=christmas#/setup`);
   await page.locator('#setupForm button[type=submit]').click();
   await page.locator('.board').waitFor();
