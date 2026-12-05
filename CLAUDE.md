@@ -29,6 +29,6 @@ Phone scoreboard for padel and tennis, run by Bolo (a padel ball mascot) with vo
 - Build spoken text from whole sentences joined by '. ': a sentence is the unit that gets recorded.
 - The match in progress is saved after every point. A reload never loses it.
 - PWA: `CACHE` in `sw.js` is `padel-score-<VERSION>`, so **every release changes it** (validate.mjs checks it). That makes phones install the new worker, drop the old cache and reload. Icons and `docs/mascot.svg`: `node scripts/make-icons.mjs` (draws the PNGs with Google Chrome).
-- Check the hub at 320×568 and 390×844 and the scoreboard at 568×320 and 844×390, in light and dark. Run with `python3 -m http.server 8767`.
+- The smallest supported screen is 360×640 upright and 640×360 sideways (the skeleton's CONVENTIONS.md § 10; below it is not supported). The browser test checks every screen at 360×640, 390×844, 412×915, 640×360 and 844×390, light and dark, with text at 130 % on 360×640 and 160 % on 390×844; the scoreboard (one screen) must show both scores, the games, undo and the menu without scrolling at 360×640, also with two sets and a badge in the strip. Look at a UI change at 360×640 and 390×844 too. Run with `python3 -m http.server 8767`.
 - `CHANGELOG.md` (Keep a Changelog + SemVer) is updated in the same commit.
 - Commits use the GitHub noreply email (repo-local git config), never a work address.

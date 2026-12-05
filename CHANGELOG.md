@@ -2,6 +2,21 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.16.3] - 2026-12-05
+### Fixed
+- **The scoreboard on a small phone (360×640):** upright, once the sets table and a badge («Bola de partido») filled the middle
+  strip, the bottom team's games were pushed off the screen and the top team's name ran into the server pill. Each half now sizes
+  its number and games to the height it really has (a size container, `cqh`), the sets table sits to the right of the clock, and
+  the badge is smaller upright. Sideways at 640×360 the mic button was squeezed to a thin oval beside the clock; the clock pill
+  now wraps the mic under the time instead.
+### Changed
+- The RV Labs kit goes from 1.2.0 to 1.2.1. The voice picker's own `<select>` can no longer grow past its box, so the app's
+  `.voice-pick` grid workaround (`grid-template-columns: minmax(0, 1fr)` and its row and select rules) is gone; only the hint's
+  colour and size stay.
+- Tests follow the smallest supported screen: every screen at 360×640, 390×844, 412×915, 640×360 and 844×390 in light and dark,
+  text at 130 % and 160 % (the browser's own text size), the scoreboard on one screen with two sets and match point, and an
+  Android 360×640 phone in the phone test. The 320×568 and 568×320 runs are gone.
+
 ## [0.16.2] - 2026-12-05
 ### Changed
 - **Bolo's voice is a bit quicker:** the Spanish clips are recorded again at 1.1× speed (`speech/config.json`, same Piper voice `es_ES-davefx-medium`), so he sounds livelier calling the score. Each RV Labs mascot now has its own voice.
