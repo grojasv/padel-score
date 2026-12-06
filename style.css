@@ -436,7 +436,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .m-finish p { margin: 0; font-size: clamp(14px, 5vh, 22px); }
 .m-finish .final { font-weight: 800; font-variant-numeric: tabular-nums; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
-.match .btn { color: #fff; border-color: #fff; background: transparent; font-size: clamp(14px, 4.5vh, 18px); }
+.match .btn { color: #fff; border-color: #fff; background: transparent; font-size: clamp(14px, 4.5vh, 18px); min-height: 44px; }
 .match .btn.go { background: var(--go); }
 .e-box { background: #13254a; border-radius: 16px; padding: 12px; width: min(100%, 560px); max-height: 100%; overflow: auto; }
 .e-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; } /* side by side, one above the other on a narrow screen */

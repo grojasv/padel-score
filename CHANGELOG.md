@@ -2,6 +2,12 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.18.3] - 2026-12-06
+### Fixed
+- **The scoreboard's other buttons** (Lo que oyó Bolo, Terminar el partido ahora, Listo, the end screen's buttons) are at least 44 px high too: on GitHub's Linux runner, with its wider fonts, «Lo que oyó Bolo» came out 39 px.
+- Test: the new scoreboard tests turn the mic off (or start without it) before they set up a busy board, since a listening mic saves its counts now and then and could write over it.
+- Service worker cache `padel-score-0.18.3`.
+
 ## [0.18.2] - 2026-12-06
 ### Fixed
 - **The scoreboard outdoors, propped sideways:** undo and ••• are at least 44 px high at 640×360 (they were 40), the mic takes a 44 px tap while it still looks 34 px (a clear border taken back by its margin), the menu's items are 44 px high in larger type, and the edit panel's − / + and server chips are 44 px.

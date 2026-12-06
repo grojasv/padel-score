@@ -236,6 +236,9 @@ for (const [width, height] of [[640, 360], [844, 390], [360, 640]]) {
   await test('scoreboard: 44 px taps, the badge holds its words, the edit panel fits', { width, height }, async (page) => {
     await page.addInitScript(() => localStorage.setItem('padel-score.lang', '"ca"'));
     await start(page);
+    // The mic off for this match: a listening mic saves its counts now and then, and could write over busyBoard's match.
+    await page.locator('.mic').click();
+    await page.waitForFunction(() => document.querySelector('.mic')?.dataset.state === 'off', null, { timeout: 3000 });
     await busyBoard(page);
     assert.deepEqual(await page.evaluate(SMALL_TAPS), [], 'board');
     const badge = await page.locator('.m-badge').evaluate((e) => ({ text: e.textContent, h: e.scrollHeight, box: e.clientHeight }));
@@ -253,7 +256,7 @@ for (const [width, height] of [[640, 360], [844, 390], [360, 640]]) {
   });
 }
 for (const season of ['christmas', 'halloween', 'birthday']) {
-  await test(`scoreboard sideways: the ${season} hat clears the badge`, { width: 640, height: 360 }, async (page) => {
+  await test(`scoreboard sideways: the ${season} hat clears the badge`, { width: 640, height: 360, setup: { voiceInput: false } }, async (page) => { // no mic: see above
     await page.goto(`${URL_}?season=${season}#/setup`);
     await page.locator('#setupForm button[type=submit]').click();
     await page.locator('.board').waitFor();
