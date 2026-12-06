@@ -104,7 +104,7 @@ async function fits(page, selectors, where, { scrolls = true, safe = null } = {}
     if (root.scrollWidth > W + 1) out.push(`page is ${root.scrollWidth}px wide, screen ${W}px`);
     for (const sel of sels) for (const e of document.querySelectorAll(sel)) {
       const r = e.getBoundingClientRect();
-      if (!r.width || !r.height || getComputedStyle(e).visibility === 'hidden') continue;
+      if (!r.width || !r.height || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).clipPath === 'inset(50%)') continue; // hidden, or only to the eye
       const text = `${sel} «${e.textContent.trim().slice(0, 24)}»`;
       if (r.left < -1 || r.right > W + 1 || (!scrolls && (r.top < -1 || r.bottom > H + 1))) out.push(`${text} leaves the screen (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)})`);
       if (safe && (r.left < safe.left - 1 || r.right > W - safe.right + 1 || (!scrolls && (r.top < safe.top - 1 || r.bottom > H - safe.bottom + 1)))) out.push(`${text} is under the notch or the home bar`);

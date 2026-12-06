@@ -15,7 +15,7 @@
     "timbre": "pluck",
     "jingle": { "notes": "C6:0.75 G5:0.5 C6:0.375 G5:0.25 C6:0.25 E6:0.25 G6:1.5", "tempo": 200 }
   },
-  "shelf": { "blurb": "Bolo keeps the score of your padel match and calls every point out loud.", "color": "#1f5fbf", "wide": [false, true] },
+  "shelf": { "blurb": "Bolo keeps the score of your padel match and calls every point out loud. Score by voice or by tap; ping pong too.", "color": "#1f5fbf", "wide": [false, true] },
   "costume": {
     "into": ".bolo-body",
     "ink": "#181723",

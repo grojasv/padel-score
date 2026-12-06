@@ -3,7 +3,7 @@
 // The shared parts run on the RV Labs kit (kit/, never edited here; docs/KIT.md in rvlabs-skeleton): languages, the footer
 // with the install button, What's new and the changelog, updates, backup (in Ajustes), costumes and secrets.
 (() => {
-  const VERSION = '0.18.4'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.18.5'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'padel-score';
   const STORE = 'padel-score'; // the storage prefix: every key is padel-score.<key>
@@ -61,7 +61,7 @@
     remoteLegend: { es: 'Mando', ca: 'Comandament', en: 'Remote' },
     remote: { es: 'Pulsera o mando Bluetooth', ca: 'Polsera o comandament Bluetooth', en: 'Band or Bluetooth remote' },
     remoteHelp: { es: 'Con los botones de música de la pulsera (Mi Band, reloj o auriculares): ⏮ punto rojo, ⏭ punto verde, ⏯ deshacer. Un mando o teclado Bluetooth: ← rojo, → verde, ↑ o ↓ deshacer. Necesita Mi Fitness con acceso a notificaciones. El marcador sale en la pulsera como si fuera una canción.', ca: 'Amb els botons de música de la polsera (Mi Band, rellotge o auriculars): ⏮ punt vermell, ⏭ punt verd, ⏯ desfer. Un comandament o teclat Bluetooth: ← vermell, → verd, ↑ o ↓ desfer. Necessita Mi Fitness amb accés a les notificacions. El marcador surt a la polsera com si fos una cançó.', en: 'With the band’s music buttons (Mi Band, watch or headphones): ⏮ point red, ⏭ point green, ⏯ undo. A Bluetooth remote or keyboard: ← red, → green, ↑ or ↓ undo. Needs Mi Fitness with notification access. The score shows on the band like a song.' },
-    micTest: { es: 'Probar micrófono', ca: 'Provar micròfon', en: 'Test microphone' },
+    micTest: { es: 'Probar micrófono', ca: 'Prova el micròfon', en: 'Test microphone' },
     micTestHelp: { es: 'Pide el permiso y escucha 6 segundos. Di «rojo».', ca: 'Demana el permís i escolta 6 segons. Digues «vermell».', en: 'Asks for permission and listens for 6 seconds. Say “red”.' },
     mtBefore: { es: 'Permiso antes', ca: 'Permís abans', en: 'Permission before' },
     mtAfter: { es: 'Permiso ahora', ca: 'Permís ara', en: 'Permission now' },
@@ -75,7 +75,7 @@
     mtService: { es: '⛔ Chrome deja usar el micro, pero el reconocimiento de voz no. En Android: Ajustes → Apps → Google → Permisos → Micrófono → Permitir. Después vuelve a probar.', ca: '⛔ Chrome deixa fer servir el micro, però el reconeixement de veu no. A Android: Configuració → Aplicacions → Google → Permisos → Micròfon → Permet. Després torna a provar.', en: '⛔ Chrome can use the mic, but speech recognition cannot. On Android: Settings → Apps → Google → Permissions → Microphone → Allow. Then test again.' },
     mtSilent: { es: '⚠️ Hay permiso, pero no se oyó nada. Habla más cerca o comprueba la conexión a internet.', ca: '⚠️ Hi ha permís, però no s’ha sentit res. Parla més a prop o comprova la connexió a internet.', en: '⚠️ Permission is fine, but nothing was heard. Speak closer or check the internet connection.' },
     mtOther: { es: '⚠️ Algo falló. Copia este resultado y envíalo.', ca: '⚠️ Alguna cosa ha fallat. Copia aquest resultat i envia’l.', en: '⚠️ Something failed. Copy this result and send it.' },
-    mtCopy: { es: 'Copiar resultado', ca: 'Copiar resultat', en: 'Copy result' },
+    mtCopy: { es: 'Copiar resultado', ca: 'Copia el resultat', en: 'Copy result' },
     mtCopied: { es: 'Copiado', ca: 'Copiat', en: 'Copied' },
     change: { es: 'Cambiar', ca: 'Canvia', en: 'Change' },
     stbShort: { es: 'Súper tie-break', ca: 'Súper tie-break', en: 'Super tie-break' },

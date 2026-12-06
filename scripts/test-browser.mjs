@@ -88,7 +88,7 @@ async function fits(page, selectors, where, { scrolls = false } = {}) {
     if (root.scrollWidth > W + 1) out.push(`page is ${root.scrollWidth}px wide, screen ${W}px`);
     for (const sel of sels) for (const e of document.querySelectorAll(sel)) {
       const r = e.getBoundingClientRect();
-      if (!r.width || !r.height) continue; // hidden at this size
+      if (!r.width || !r.height || getComputedStyle(e).clipPath === 'inset(50%)') continue; // hidden at this size (or only to the eye)
       const text = `${sel} «${e.textContent.trim().slice(0, 20)}»`;
       if (r.left < -1 || r.right > W + 1 || (!scrolls && (r.top < -1 || r.bottom > H + 1))) out.push(`${text} leaves the screen (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)})`);
       if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible' && getComputedStyle(e).textOverflow !== 'ellipsis') out.push( // an ellipsis is a cut on purpose (a long name)
@@ -633,6 +633,57 @@ await test('Golden Point changes only Bolo’s hair and undo restores it', { wid
   }
   await page.locator('[data-act=undo]').click();
   assert.equal(await hair.getAttribute('class'), 'bolo-hair');
+});
+
+// Sideways Bolo's bubble hid his lower half for six seconds: there it is hidden from view (he says the line aloud), but a
+// screen reader still reads it. Upright it shows under the buttons.
+for (const [width, height] of [[640, 360], [844, 390], [360, 640]]) {
+  await test('scoreboard: Bolo\'s bubble only upright; sideways a screen reader still gets the line', { width, height, setup: { voiceInput: false } }, async (page) => {
+    await start(page);
+    await tap(page, 'red');
+    const b = await page.locator('.m-bubble').evaluate((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, w: r.width, h: r.height, live: e.getAttribute('aria-live') }; });
+    assert.ok(b.text.length > 3, `the bubble holds Bolo's line («${b.text}»)`);
+    assert.equal(b.live, 'polite');
+    if (width > height) assert.ok(b.w <= 1 && b.h <= 1, `sideways the bubble is not seen (${b.w}×${b.h})`);
+    else assert.ok(b.w > 100 && b.h > 15, `upright the bubble shows (${b.w}×${b.h})`);
+  });
+}
+// Dark mode only: a thin light edge round Bolo's dark hair (a filter; the drawing is the same). Light: no change at all.
+for (const dark of [false, true]) {
+  await test(`Bolo's hair: a light edge in dark mode only (${dark ? 'dark' : 'light'})`, { width: 360, height: 640, dark, setup: { deuce: 'golden', voiceInput: false } }, async (page) => {
+    await page.goto(URL_);
+    await page.locator('#heroBolo .bolo-hair').waitFor();
+    const filter = (sel) => page.locator(sel).evaluate((e) => getComputedStyle(e).filter);
+    const hub = await filter('#heroBolo .bolo-hair');
+    if (dark) assert.match(hub, /drop-shadow/, 'dark: the hair has its light edge');
+    else assert.equal(hub, 'none', 'light: the hair is untouched');
+    await start(page);
+    assert.equal(await filter('.centre .bolo-hair'), hub, 'the same on the scoreboard');
+    for (const team of ['red', 'blue', 'red', 'blue', 'red', 'blue']) await tap(page, team);
+    assert.equal(await page.locator('.centre .bolo-hair').getAttribute('class'), 'bolo-hair gold');
+    assert.match(await filter('.centre .bolo-hair'), /255, 207, 36/, 'the golden hair keeps only its own glow');
+  });
+}
+// Catalan buttons say what they do in the imperative («Prova», «Canvia», «Desa»), never the infinitive («Provar»).
+await test('Catalan: every button in the imperative', { width: 390, height: 844 }, async (page) => {
+  const INF = /^[^\p{L}]*(\p{Lu}\p{L}*(ar|er|ir))\b/u, NOT_VERBS = ['Tercer', 'Súper', 'Star'];
+  for (const file of ['app.js', 'match.js']) {
+    for (const [, ca] of (await readFile(join(root, file), 'utf8')).matchAll(/ca: '([^']{1,40})'/g)) {
+      const w = ca.match(INF)?.[1];
+      assert.ok(!w || NOT_VERBS.includes(w), `${file}: «${ca}» starts with an infinitive`);
+    }
+  }
+  await page.addInitScript(() => localStorage.setItem('padel-score.lang', '"ca"'));
+  const seen = [];
+  const check = async (where) => {
+    const labels = await page.evaluate(() => [...document.querySelectorAll('button, .btn, a.rules b')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()).filter(Boolean));
+    for (const l of labels) { const w = l.match(INF)?.[1]; seen.push(l); assert.ok(!w || NOT_VERBS.includes(w), `${where}: the button «${l}» starts with an infinitive`); }
+  };
+  for (const hash of ['#/', '#/setup', '#/settings']) { await page.goto(`${URL_}${hash}`); await page.waitForTimeout(300); await check(hash); }
+  assert.ok(seen.some((l) => l.includes('Prova el micròfon')) && seen.some((l) => l.includes('Canvia')), `the labels were read (${seen.length})`);
+  await start(page);
+  await page.locator('[data-act=menu]').click();
+  await check('the scoreboard menu');
 });
 
 await test('costumes: the season\'s hat on every Bolo (hub, scoreboard), sunglasses in summer, none with ?season=none', { width: 844, height: 390 }, async (page) => {

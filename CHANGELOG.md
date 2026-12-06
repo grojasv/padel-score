@@ -2,6 +2,15 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.18.5] - 2026-12-06
+### Fixed
+- **Bolo's bubble sideways** (640×360 and similar) floated over his lower half for about six seconds after each point. Sideways it is now hidden from view (he says the line aloud; a screen reader still reads it, aria-live). Upright it stays under the buttons.
+- **Bolo's dark hair in dark mode** almost disappeared into the page: it now has a thin light edge (a CSS drop-shadow on `.bolo-hair`, dark mode only). The drawing is unchanged in every pose; the golden hair keeps its own glow; light mode is untouched.
+- **Catalan buttons in the imperative**, like the rest: «Prova el micròfon» (was «Provar micròfon») and «Copia el resultat» (was «Copiar resultat»).
+- `app.json` `shelf.blurb` now matches the website's: «… Score by voice or by tap; ping pong too.»
+- Tests: the bubble is hidden sideways and shown upright (640×360, 844×390, 360×640); the hair's edge only in dark mode and not on the golden hair; every Catalan button label (hub, setup, settings, scoreboard menu, and every short Catalan string in app.js and match.js) starts without an infinitive. Both screen-fit checks skip an element hidden only to the eye (`clip-path: inset(50%)`).
+- Service worker cache `padel-score-0.18.5`.
+
 ## [0.18.4] - 2026-12-06
 ### Changed
 - **Kit 1.3.2** (from 1.3.1), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).

@@ -1,5 +1,16 @@
 [
   {
+    "id": 14,
+    "version": "0.18.5",
+    "date": "2026-12-06",
+    "emoji": "🌙",
+    "text": {
+      "es": "Con el móvil de lado ya no tapo nada con mi bocadillo: te lo canto en voz alta. Y en modo oscuro mi pelo se ve mejor.",
+      "ca": "Amb el mòbil de costat ja no tapo res amb la bombolla: t’ho canto en veu alta. I en mode fosc els meus cabells es veuen millor.",
+      "en": "With the phone on its side my speech bubble no longer covers me: I say it out loud. And in dark mode my hair shows better."
+    }
+  },
+  {
     "id": 13,
     "version": "0.18.2",
     "date": "2026-12-06",
