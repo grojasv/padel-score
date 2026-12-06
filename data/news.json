@@ -1,5 +1,16 @@
 [
   {
+    "id": 13,
+    "version": "0.18.2",
+    "date": "2026-12-06",
+    "emoji": "👆",
+    "text": {
+      "es": "Con el móvil de lado, deshacer, el menú y el micro son más fáciles de tocar, y mi gorro de temporada ya no se esconde tras el aviso de bola de partido.",
+      "ca": "Amb el mòbil de costat, desfer, el menú i el micro són més fàcils de tocar, i el meu barret de temporada ja no s’amaga darrere l’avís de pilota de partit.",
+      "en": "With the phone on its side, undo, the menu and the mic are easier to tap, and my seasonal hat no longer hides behind the match point sign."
+    }
+  },
+  {
     "id": 12,
     "version": "0.18.0",
     "date": "2026-12-05",
@@ -7,7 +18,7 @@
     "text": {
       "es": "¡Tengo cinta azul, zapatillas y pala! Y en el punto de oro, mi pelo se pone amarillo y se me eriza.",
       "ca": "Duc cinta blava, sabatilles i pala! I al punt d’or, els cabells se’m tornen grocs i se’m posen de punta.",
-      "en": "I've got a blue headband, court shoes, and a racket! At Golden Point, my hair turns yellow and spikes up."
+      "en": "I’ve got a blue headband, court shoes and a racket! And on a golden point my hair turns yellow and spikes up."
     }
   },
   {

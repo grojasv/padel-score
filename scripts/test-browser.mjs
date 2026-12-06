@@ -227,6 +227,64 @@ for (const [width, height] of [[360, 640], [640, 360]]) {
     await fits(page, ['.c-menu button'], 'the menu');
   });
 }
+// Outdoors, propped sideways and tapped from arm's length: every control on the scoreboard, its menu and the edit panel
+// takes at least a 44 px tap; the badge keeps its words inside its box in Catalan (the longest); a seasonal hat is never
+// hidden under the badge; upright, the edit panel fits the screen.
+const SMALL_TAPS = () => [...document.querySelectorAll('.match button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && !e.classList.contains('half') && (r.width < 44 || r.height < 44); })
+  .map((e) => `${e.dataset.act || e.dataset.adj || e.textContent.trim().slice(0, 12)} ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`);
+for (const [width, height] of [[640, 360], [844, 390], [360, 640]]) {
+  await test('scoreboard: 44 px taps, the badge holds its words, the edit panel fits', { width, height }, async (page) => {
+    await page.addInitScript(() => localStorage.setItem('padel-score.lang', '"ca"'));
+    await start(page);
+    await busyBoard(page);
+    assert.deepEqual(await page.evaluate(SMALL_TAPS), [], 'board');
+    const badge = await page.locator('.m-badge').evaluate((e) => ({ text: e.textContent, h: e.scrollHeight, box: e.clientHeight }));
+    assert.equal(badge.text, 'Pilota de partit');
+    assert.ok(badge.h <= badge.box + 1, `the badge's words stay in its box (${badge.h} px in ${badge.box} px)`);
+    await page.locator('[data-act=menu]').click();
+    await page.waitForTimeout(300); // the menu pops in (scaled a little at first)
+    assert.deepEqual(await page.evaluate(SMALL_TAPS), [], 'menu');
+    await fits(page, ['.c-menu', '.c-menu button'], 'the menu');
+    await page.locator('.c-menu [data-act=edit]').click();
+    assert.deepEqual(await page.evaluate(SMALL_TAPS), [], 'edit panel');
+    await fits(page, ['.e-box', '.e-team', '.e-row button', '.e-servers .chip'], 'the edit panel');
+    await page.locator('[data-act=close-edit]').click();
+    for (const sel of ['.undo-big', '.more', '.mic']) await onScreen(page, sel, 'after the edit panel');
+  });
+}
+for (const season of ['christmas', 'halloween', 'birthday']) {
+  await test(`scoreboard sideways: the ${season} hat clears the badge`, { width: 640, height: 360 }, async (page) => {
+    await page.goto(`${URL_}?season=${season}#/setup`);
+    await page.locator('#setupForm button[type=submit]').click();
+    await page.locator('.board').waitFor();
+    await busyBoard(page);
+    await page.waitForFunction(() => document.querySelector('.centre .bolo-wrap svg[data-kit-costume]'), null, { timeout: 3000 });
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => {
+      const hat = [...document.querySelectorAll('.centre .bolo-wrap .kit-costume')].map((g) => g.getBoundingClientRect()).reduce((a, b) => (b.top < a.top ? b : a));
+      return { hat: hat.top, badge: document.querySelector('.m-badge').getBoundingClientRect().bottom };
+    });
+    assert.ok(r.hat >= r.badge - 1, `the hat's top (${Math.round(r.hat)}) is below the badge (${Math.round(r.badge)})`);
+    for (const sel of ['.undo-big', '.more', '.mic', '.m-badge']) await onScreen(page, sel, `with the ${season} hat`);
+  });
+}
+await test('screen readers: one h1, headings in order, the language switch named in the language in use', { width: 390, height: 844 }, async (page) => {
+  await page.goto(URL_);
+  await page.locator('.hero').waitFor();
+  for (const [lang, label] of [['es', 'Idioma'], ['ca', 'Idioma'], ['en', 'Language']]) {
+    await page.locator(`.langs [data-lang=${lang}]`).click();
+    for (const hash of ['#/', '#/setup', '#/settings', '#/news']) {
+      await page.evaluate((h) => { location.hash = h; }, hash);
+      await page.waitForTimeout(150);
+      const h = await page.evaluate(() => [...document.querySelectorAll('h1, h2, h3')].filter((e) => e.getClientRects().length).map((e) => +e.tagName[1]));
+      assert.equal(h[0], 1, `${hash}: the page starts with its h1`);
+      assert.equal(h.filter((x) => x === 1).length, 1, `${hash}: one h1`);
+      for (let i = 1; i < h.length; i++) assert.ok(h[i] <= h[i - 1] + 1, `${hash}: no heading level skipped (${h.join(' ')})`);
+      assert.equal(await page.locator('.langs').getAttribute('aria-label'), label, `${lang}: the switch is called «${label}»`);
+    }
+  }
+  assert.equal(await page.locator('.langs [data-lang=ca]').getAttribute('aria-label'), 'Català');
+});
 await test('voice picker: fits Ajustes at 160 % text on the smallest phone', { width: 360, height: 640, text: 160 }, async (page) => {
   // The phone lists one voice with the longest name a phone may have (Chrome on Linux has no voices at all).
   await page.addInitScript(() => {
@@ -262,7 +320,7 @@ await test('voice: «rojo» and «verde» score, a tap is counted apart, the log
   assert.match(stats, /Verde: 🎙 1 · 👆 0 · ⌚ 0 \(100% por voz\)/);
   assert.match(stats, /Micro escuchando el \d+% del tiempo, \d+ arranques/);
   const log = await page.locator('.h-list').innerText();
-  assert.match(log, /✅ «rojo» → Rojo/); assert.match(log, /✅ «punto verde» → Verde/); assert.match(log, /· «qué calor hace»/);
+  assert.match(log, /✅ «rojo» → Rojo/); assert.match(log, /✅ «punto verde» → Verde/); assert.match(log, /❔ «qué calor hace»/);
   await fits(page, ['.h-box'], 'heard log');
 });
 

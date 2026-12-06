@@ -21,6 +21,10 @@
 - **Your rules.** Doubles or singles, golden point, advantage or star point, and a super tie-break or a full third set.
 - **Court time limit.** Bolo warns at 5 minutes and at 1 minute, then the current game is the last one.
 - **Ping pong too**, with an orange Bolo.
+- **His own voice and jingle.** Spanish calls are recorded clips (they work offline); Catalan and English use the phone's voice. His jingle plays when you tap him, and a short sound marks each set and the match. One switch mutes it all.
+- **Share the result** as a picture card (Bolo, the winner, the sets), from the end screen or the history.
+- **Your data stays on the phone.** Settings → Your data saves a copy of your matches to a file and brings it back on another phone.
+- **Updates itself**, never in the middle of a match, and works from a 360 × 640 phone up, upright or on its side.
 
 ## Run it locally
 

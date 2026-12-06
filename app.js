@@ -3,7 +3,7 @@
 // The shared parts run on the RV Labs kit (kit/, never edited here; docs/KIT.md in rvlabs-skeleton): languages, the footer
 // with the install button, What's new and the changelog, updates, backup (in Ajustes), costumes and secrets.
 (() => {
-  const VERSION = '0.18.1'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.18.2'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'padel-score';
   const STORE = 'padel-score'; // the storage prefix: every key is padel-score.<key>
@@ -13,6 +13,7 @@
   Kit.config({ id: ID, name: NAME, version: VERSION, prefix: STORE });
 
   const TEXT = {
+    language: { es: 'Idioma', ca: 'Idioma', en: 'Language' },
     newMatch: { es: 'Nuevo partido', ca: 'Partit nou', en: 'New match' },
     continue: { es: 'Continuar partido', ca: 'Continua el partit', en: 'Continue match' },
     history: { es: 'Historial', ca: 'Historial', en: 'History' },
@@ -515,6 +516,7 @@
 
   function route() {
     const r = location.hash.replace(/^#\/?/, '');
+    document.querySelector('.langs')?.setAttribute('aria-label', t(TEXT.language)); // said in the language in use
     if (r === 'match') { if (!match) openMatch(); return; }
     setupDirty = false;
     closeMatch();

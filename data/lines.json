@@ -21,7 +21,7 @@
   },
   "setPoint": {
     "es": ["¡Se huele el set!", "Concentración máxima."],
-    "ca": ["Es nota olor de set!", "Concentració màxima."],
+    "ca": ["Ja fa olor de set!", "Concentració màxima."],
     "en": ["I can smell the set!", "Full focus now."]
   },
   "matchPoint": {
@@ -32,7 +32,7 @@
   "finish": {
     "es": ["¡Enhorabuena, campeones!", "Partidazo. Choca esas palas.", "¡Qué nivel! Hasta la próxima."],
     "ca": ["Enhorabona, campions!", "Partidàs. Xoqueu aquestes pales.", "Quin nivell! Fins a la propera."],
-    "en": ["Congratulations, champions!", "Great match. Tap those rackets.", "What a level! See you next time."]
+    "en": ["Congratulations, champions!", "Great match. Tap those rackets.", "Top class! See you next time."]
   },
   "draw": {
     "es": ["Empate. Tocará la revancha."],
@@ -72,7 +72,7 @@
   "ppFinish": {
     "es": ["¡Enhorabuena, campeones!", "Partidazo. Choca esas palas.", "¡Qué nivel! Hasta la próxima."],
     "ca": ["Enhorabona, campions!", "Partidàs. Xoqueu aquestes pales.", "Quin nivell! Fins a la propera."],
-    "en": ["Congratulations, champions!", "Great match. Tap those bats.", "What a level! See you next time."]
+    "en": ["Congratulations, champions!", "Great match. Tap those bats.", "Top class! See you next time."]
   },
   "streak": {
     "es": ["¡En racha!", "¡Cinco seguidos!", "¡Imparable!"],

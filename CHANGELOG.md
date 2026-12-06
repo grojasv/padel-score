@@ -2,6 +2,20 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.18.2] - 2026-12-06
+### Fixed
+- **The scoreboard outdoors, propped sideways:** undo and ••• are at least 44 px high at 640×360 (they were 40), the mic takes a 44 px tap while it still looks 34 px (a clear border taken back by its margin), the menu's items are 44 px high in larger type, and the edit panel's − / + and server chips are 44 px.
+- **A seasonal hat on the scoreboard sideways** was cut off under the «Bola de partido» badge: Bolo now keeps the room the kit measures above his head (`--kit-hat-room`) and is drawn smaller by the same share, so the column keeps its height.
+- **«Pilota de partit» (Catalan) at 640×360** took 3 lines and the third spilled out of the badge onto Bolo's hair. The badge is never squeezed and may be 24 px wider than the middle column, so it takes 2 lines; Bolo's bubble floats just above undo and ••• (over his feet) instead of taking room of its own, so the buttons stay on screen.
+- **The edit panel upright (360×640):** the green team's box ran off the right edge; the two teams now stack when there is no room side by side.
+- **«⏸ En pausa»** touched both edges of a 360 px screen; it is sized by the width too.
+- **Screen readers:** the app's name is the page's h1 (the headings started at h2); the language switch is called «Idioma» / «Language» in the language in use, and each button says its language (Català, Español, English). Larger taps for the language buttons (38 px), ‹ Volver (44 px) and the settings' check rows (44 px).
+- **What Bolo heard:** «no command» is marked ❔, not a lone dot that read like a stray separator (`· · sin orden`).
+- **Words:** EN What's new for 0.18.0 («I’ve got…, and on a golden point…»), EN «Top class!» for «What a level!», CA «Ja fa olor de set!».
+- **Kit 1.3.1 clean-up:** the short-screen rule for the share preview (`max-height: calc(100dvh - 240px)` under 480 px high) is gone: the kit's sheet keeps the buttons beside a bigger preview at 640×360. The card's own colours stay (checked light and dark: without them the score is near-black on a light card and a paler blue on a dark one); the comment says why.
+- README: voice and jingle, the share card, backup, updates and the 360×640 floor. Tests: 44 px taps on the scoreboard, its menu and edit panel at 640×360, 844×390 and 360×640 in Catalan; the badge holds its words; the hat clears the badge in three seasons; one h1, headings in order, the language switch's names.
+- Service worker cache `padel-score-0.18.2`.
+
 ## [0.18.1] - 2026-12-05
 ### Changed
 - **Kit 1.3.1** (from 1.3.0), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).

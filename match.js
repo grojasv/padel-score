@@ -41,7 +41,7 @@
     micError: { es: 'Micro sin conexión. Toca para reintentar', ca: 'Micro sense connexió. Toca per reintentar', en: 'Mic offline. Tap to retry' },
     sets: { es: 'Sets', ca: 'Sets', en: 'Sets' },
     heard: { es: 'Lo que oyó Bolo', ca: 'El que va sentir en Bolo', en: 'What Bolo heard' },
-    heardKey: { es: '✅ hecho · 🔇 ignorado, Bolo hablaba · ↺ repetido · · sin orden · ⚠️ error · 👆 toque', ca: '✅ fet · 🔇 ignorat, en Bolo parlava · ↺ repetit · · sense ordre · ⚠️ error · 👆 toc', en: '✅ done · 🔇 ignored, Bolo was talking · ↺ repeat · · no command · ⚠️ error · 👆 tap' },
+    heardKey: { es: '✅ hecho · 🔇 ignorado, Bolo hablaba · ↺ repetido · ❔ sin orden · ⚠️ error · 👆 toque', ca: '✅ fet · 🔇 ignorat, en Bolo parlava · ↺ repetit · ❔ sense ordre · ⚠️ error · 👆 toc', en: '✅ done · 🔇 ignored, Bolo was talking · ↺ repeat · ❔ no command · ⚠️ error · 👆 tap' },
     voicePts: { es: 'Puntos: 🎙 voz · 👆 toque · ⌚ pulsera', ca: 'Punts: 🎙 veu · 👆 toc · ⌚ polsera', en: 'Points: 🎙 voice · 👆 tap · ⌚ band' },
     byVoice: { es: 'por voz', ca: 'per veu', en: 'by voice' },
     micShare: { es: 'Micro escuchando el {p}% del tiempo, {n} arranques', ca: 'Micro escoltant el {p}% del temps, {n} arrencades', en: 'Mic listening {p}% of the time, {n} starts' },
@@ -204,12 +204,12 @@
   }
 
   // ---------- heard log viewer (shared by the match screen and the history) ----------
-  const OUT = { ok: '✅', quiet: '🔇', dup: '↺', none: '·', error: '⚠️', finished: '⏹' };
+  const OUT = { ok: '✅', quiet: '🔇', dup: '↺', none: '❔', error: '⚠️', finished: '⏹' };
   const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   function heardLine(h, t) {
     if (h.tap) return `${mmss(h.s)} 👆 ${h.tap === 'undo' ? t(TEXT.undo) : t(TEXT[h.tap])}`;
     const what = h.cmd ? ` → ${h.cmd.replace('point:', '').replace('red', t(TEXT.red)).replace('blue', t(TEXT.blue))}` : '';
-    return `${mmss(h.s)} ${OUT[h.out] || '·'} «${h.text}»${what}`;
+    return `${mmss(h.s)} ${OUT[h.out] || '❔'} «${h.text}»${what}`;
   }
   // How the points were scored (m.src: one 2-letter tag per stack entry, 'vr' = voice red, 'tb' = tap blue,
   // 'br' = band red, '' = an edit) and how long the mic really listened. null when the match has no such data.

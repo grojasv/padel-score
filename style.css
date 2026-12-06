@@ -76,11 +76,12 @@ body.playing::before { display: none; }
   padding: max(12px, env(safe-area-inset-top)) 16px 8px;
   max-width: 720px; margin: 0 auto;
 }
+.top h1 { margin: 0; min-width: 0; font-size: inherit; font-weight: inherit; } /* the app's name is the page's one h1 */
 .brand { min-width: 0; text-decoration: none; font-family: Bungee, Rubik, sans-serif; font-size: clamp(15px, 5vw, 22px); letter-spacing: 0.5px; }
 .brand b { color: var(--court); font-weight: 400; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand b { color: var(--ball); } }
 .langs { flex-shrink: 0; margin-left: auto; display: flex; gap: 4px; background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: 3px; }
-.langs button { border: 0; background: none; padding: 5px 9px; border-radius: 999px; font-weight: 700; font-size: 13px; cursor: pointer; color: var(--muted); }
+.langs button { border: 0; background: none; padding: 5px 9px; min-width: 38px; min-height: 38px; border-radius: 999px; font-weight: 700; font-size: 13px; cursor: pointer; color: var(--muted); }
 .langs button.active { background: var(--court); color: #fff; }
 
 @media (max-width: 360px) { .brand { font-size: 15px; } .bubble { font-size: 16px; } }
@@ -225,7 +226,7 @@ main { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
 :root[data-theme="dark"] .t-red { color: #ff8a93; } :root[data-theme="dark"] .t-blue { color: #4ade80; }
 
 /* ---------- setup ---------- */
-.back { display: inline-block; margin: 4px 0 10px; text-decoration: none; font-weight: 700; color: var(--muted); }
+.back { display: inline-flex; align-items: center; min-height: 44px; padding-right: 12px; margin: 0 0 4px; text-decoration: none; font-weight: 700; color: var(--muted); }
 .setup { padding: 16px; display: grid; gap: 14px; }
 .data-card { margin-top: 12px; } /* Ajustes → Tus datos (kit/backup.js), under the settings card */
 .setup h2 { margin: 0; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 20px; }
@@ -246,8 +247,8 @@ legend { font-weight: 800; margin-bottom: 6px; padding: 0; }
 .name { width: 100%; min-width: 0; padding: 9px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; }
 .first-of { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 form[data-mode="singles"] .p2 { display: none; }
-.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; cursor: pointer; }
-.check input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--court); }
+.check { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; } /* a whole row to tap */
+.check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--court); }
 .check.sub { padding-left: 30px; font-weight: 500; font-size: 14px; }
 
 /* ---------- footer ---------- */
@@ -356,6 +357,8 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .m-clock.low { color: var(--gold); animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0.4; } }
 .mic { flex: none; border: 0; width: 34px; height: 34px; border-radius: 50%; background: #2a3a66; color: #fff; cursor: pointer; font-size: 18px; position: relative; display: flex; align-items: center; justify-content: center; padding: 0; }
+/* The mic looks 34 px but takes a 44 px tap: a clear border round it, taken back by the margin, so the pill keeps its size. */
+.c-top .mic { width: 44px; height: 44px; margin: -5px; border: 5px solid transparent; background-clip: padding-box; }
 .mic::after { content: ''; position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; border-radius: 50%; background: #7a86a6; border: 2px solid #0b1530; }
 .mic[data-state="listening"]::after { background: #2ee66b; }
 .mic[data-state="paused"]::after { background: #7a86a6; }
@@ -368,9 +371,20 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .sets .r td { color: #ff8a93; } .sets .b td { color: #4ade80; }
 .sets sup { font-size: 0.6em; }
 .m-badge { min-height: 1.3em; font-weight: 800; color: var(--gold); text-transform: uppercase; font-size: clamp(13px, 5.5vh, 34px); line-height: 1.1; text-align: center; }
-.m-badge { position: relative; z-index: 3; } /* over Bolo's hair during the transformation */
+.m-badge { position: relative; z-index: 3; flex: none; width: max-content; max-width: calc(100% + 24px); } /* over Bolo's hair during the transformation; never squeezed, and a little wider than the column, so «Pilota de partit» takes 2 lines, not 3 spilling out of its box */
 .m-badge:not(:empty) { background: rgba(11, 21, 48, 0.9); border-radius: 10px; padding: 2px 8px; }
 .centre .bolo-wrap { width: min(100%, 24vh, 150px); width: min(100%, 24svh, 150px); flex: 0 1 auto; cursor: pointer; } /* svh: the height left by the browser bars */
+/* A seasonal hat rises above Bolo's box (the kit says how far, as a share of his height: --kit-hat-room). Sideways he
+   stands right under the badge, which hid the hat's tip: room above him, and a smaller Bolo so the column keeps its height. */
+@media (orientation: landscape) {
+  .centre .bolo-wrap { width: calc(min(100%, 24svh, 150px) / (1 + 1.1 * var(--kit-hat-room, 0))); }
+  .centre .bolo-wrap svg { margin-top: calc(var(--kit-hat-room, 0) * 110%); } /* 110 %: his drawing is 200 × 220 */
+  /* Bolo's bubble floats just above undo and •••, over his feet, instead of taking its own room: on a phone on its side
+     (360 px high) a 2-line bubble under a 2-line badge pushed the 44 px buttons off the screen. */
+  .centre > .m-bubble { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(12px + clamp(44px, 11vh, 48px)); width: max-content; max-width: 100%; z-index: 2; }
+  /* The menu may be a little wider than the column, like the badge, so «Corregeix» fits at a readable size. */
+  .c-tools .c-menu { left: -12px; right: -12px; }
+}
 .m-bubble {
   font-size: clamp(11px, 3.4vh, 15px); font-weight: 700; text-align: center; background: #fff; color: #12203d; border-radius: 12px;
   padding: 0; border: solid #fff; border-width: 4px 8px; /* a border, not padding: the cut-off 3rd line showed through the padding */ max-width: 100%; opacity: 0; transition: opacity 0.3s; min-height: 1.6em;
@@ -383,7 +397,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .c-tools { position: relative; z-index: 3; display: flex; justify-content: center; gap: 6px; width: 100%; padding: 0 4px; }
 .undo-big, .more {
   border: 2px solid #f4f6fb; border-radius: 999px; background: rgba(11, 21, 48, 0.75); color: #fff; cursor: pointer;
-  height: clamp(32px, 11vh, 48px); padding: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: clamp(44px, 11vh, 48px); padding: 0; /* 44 px at least: a tap from arm's length, outdoors */ display: flex; align-items: center; justify-content: center; gap: 8px;
 }
 .ic { width: 1em; height: 1em; display: block; flex: none; }
 .undo-big { flex: 1 1 0; min-width: 0; }
@@ -401,7 +415,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 }
 .c-menu button {
   display: flex; align-items: center; gap: 8px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.08); color: #fff;
-  font-weight: 700; font-size: clamp(12px, 3.6vh, 18px); padding: clamp(6px, 1.6vh, 12px) 10px; cursor: pointer; text-align: left;
+  font-weight: 700; font-size: clamp(14px, 4vh, 18px); padding: clamp(6px, 1.6vh, 12px) 10px; cursor: pointer; text-align: left; min-height: 44px; line-height: 1.15;
 }
 .c-menu button span { width: 1.3em; display: flex; justify-content: center; font-size: 1.15em; opacity: 0.9; }
 .c-menu button:active { background: rgba(255, 255, 255, 0.2); }
@@ -412,7 +426,8 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
   position: absolute; inset: 0; border: 0; background: rgba(8, 14, 32, 0.82); color: #fff; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; z-index: 5;
 }
-.m-overlay b { font-size: clamp(28px, 12vh, 64px); }
+.m-overlay b { font-size: clamp(28px, min(12vh, 13vw), 64px); } /* «⏸ En pausa» clear of the edges on a 360 px phone */
+.m-overlay { padding: 12px; text-align: center; }
 .m-overlay span { font-size: clamp(16px, 5vh, 26px); font-weight: 700; }
 .m-finish, .m-edit { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(8, 14, 32, 0.88); }
 .m-finish { flex-direction: column; text-align: center; gap: 6px; }
@@ -424,17 +439,17 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .match .btn { color: #fff; border-color: #fff; background: transparent; font-size: clamp(14px, 4.5vh, 18px); }
 .match .btn.go { background: var(--go); }
 .e-box { background: #13254a; border-radius: 16px; padding: 12px; width: min(100%, 560px); max-height: 100%; overflow: auto; }
-.e-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.e-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; } /* side by side, one above the other on a narrow screen */
 .e-team { border-radius: 12px; padding: 8px; border: 3px solid; }
 .e-team.c-red { border-color: var(--red); } .e-team.c-blue { border-color: var(--blue); }
 .e-team h3 { margin: 0 0 6px; font-size: 15px; }
-.e-row { display: grid; grid-template-columns: 1fr 40px 46px 40px; align-items: center; gap: 4px; margin: 4px 0; }
+.e-row { display: grid; grid-template-columns: 1fr 44px 46px 44px; align-items: center; gap: 4px; margin: 4px 0; }
 .e-row span { font-size: 14px; }
 .e-row b { text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; }
-.e-row button { height: 40px; border: 0; border-radius: 10px; background: #2a3a66; color: #fff; font-size: 22px; font-weight: 800; cursor: pointer; }
+.e-row button { height: 44px; border: 0; border-radius: 10px; background: #2a3a66; color: #fff; font-size: 22px; font-weight: 800; cursor: pointer; }
 .e-label { margin: 10px 0 4px; font-weight: 700; }
 .e-servers { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { border: 2px solid; border-radius: 999px; background: transparent; padding: 6px 10px; font-weight: 700; cursor: pointer; color: #fff; }
+.chip { border: 2px solid; border-radius: 999px; background: transparent; padding: 6px 10px; min-height: 44px; font-weight: 700; cursor: pointer; color: #fff; }
 .chip.c-red { border-color: var(--red); } .chip.c-blue { border-color: var(--blue); }
 .chip.on.c-red { background: var(--red); } .chip.on.c-blue { background: var(--blue); }
 
@@ -455,7 +470,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
   .h-serve { font-size: clamp(14px, 5vw, 26px); }
   .centre { grid-column: 1; grid-row: auto; width: auto; justify-self: stretch; pointer-events: auto; background: linear-gradient(180deg, var(--c-a) 50%, var(--c-b) 50%); display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-areas: 'bolo top sets' 'bolo badge sets' 'tools tools tools' 'bubble bubble bubble' 'hint hint hint'; align-items: center; gap: 4px 10px; padding: 6px 10px; }
   .c-top { grid-area: top; align-self: center; justify-self: start; padding: 2px 12px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); } .sets { grid-area: sets; justify-self: end; font-size: 20px; }
-  .m-badge { grid-area: badge; justify-self: start; text-align: left; font-size: 17px; min-height: 0; }
+  .m-badge { grid-area: badge; justify-self: start; text-align: left; font-size: 17px; min-height: 0; width: auto; max-width: 100%; }
   .centre .bolo-wrap { grid-area: bolo; width: 84px; padding-top: 14px; }
   .h-streak { flex-direction: row; gap: 0.25em; font-size: clamp(16px, 6vw, 30px); }
   .c-tools { grid-area: tools; }
@@ -501,8 +516,8 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 
 #setupForm { gap: 10px; }
 #setupForm .first-of { grid-template-columns: 74px 1fr; align-items: center; gap: 6px; }
-#setupForm .seg label > span { padding: 6px 11px; font-size: 14px; }
-#setupForm .name { padding: 7px 10px; }
+#setupForm .seg label > span { padding: 9px 12px; font-size: 14px; }
+#setupForm .name { padding: 9px 10px; }
 
 .mictest[hidden] { display: none; }
 .mictest { border: 2px solid var(--line, currentColor); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; }
@@ -559,7 +574,3 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 
 /* The voice picker in Ajustes → Voz (drawn by kit/speech.js) */
 .voice-pick .kit-sp-hint { color: var(--muted); font-size: 13px; line-height: 1.35; }
-
-/* The share card's preview (kit/share.js). On a phone held sideways (640×360) the kit's preview at 52 % of the height
-   pushes Save below the screen with this app's taller buttons: a smaller preview keeps Save in view. */
-@media (max-height: 480px) { .kit-share .kit-sh-img { max-height: calc(100dvh - 240px); } }

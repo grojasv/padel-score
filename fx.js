@@ -75,7 +75,8 @@
   const VS = { es: 'contra', ca: 'contra', en: 'vs' };
   const span = (min) => { const h = Math.floor(min / 60), mm = min % 60; return h ? `${h} h${mm ? ` ${mm} min` : ''}` : `${min} min`; };
   // app: app.json (Kit.app()), for the text that goes with the image: "¡Gana Ana · Bea!\nAna · Bea contra Carla · Dani: 6-4, 6-3\n…".
-  // The big score in the app's blue on a light card, in the ball's yellow on a dark one (the kit would make the navy grey).
+  // The big score in the app's blue on a light card, in the ball's yellow on a dark one. Kept on purpose (checked with kit 1.3.1):
+  // without it the kit writes the score in near-black navy on a light card and a paler blue on a dark one, both duller.
   const dark = (theme) => (theme || document.documentElement.dataset.theme || (matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
   function shareSpec(d, app = {}, theme) {
     const K = window.Kit, sport = d.sport === 'pingpong' ? 'pingpong' : 'padel';
