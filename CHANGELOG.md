@@ -2,6 +2,11 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.19.1] - 2026-12-06
+### Fixed
+- Bolo wears the family rim on every dark surface now: on the finish panel (a dark scrim in both themes, so in both; no hair edge or floor shadow under it, the winner's golden glow stays) and on the Bolos that rain at the party in the dark theme. On the scoreboard he stands on the red and green halves, so he wears none.
+- Service worker cache `padel-score-0.19.1`.
+
 ## [0.19.0] - 2026-12-06
 ### Changed
 - **Kit 1.4.0** (from 1.3.2): the RV Labs family rules for mascots, icons and the name under the icon ([the skeleton's conventions, § 8](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/CONVENTIONS.md#8-the-mascot)).

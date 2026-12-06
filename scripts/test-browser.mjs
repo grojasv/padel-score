@@ -650,7 +650,9 @@ for (const [width, height] of [[640, 360], [844, 390], [360, 640]]) {
 }
 // Dark mode only. On the page (the hub, What's new) Bolo wears the RV Labs family rim, a thin warm line round the whole of him
 // (kit.css --kit-rim), and his hair has no edge of its own, so the two do not stack. On the scoreboard, where he stands on the red
-// and green halves, he keeps the thin light edge round his dark hair and no rim. Light: no rim and no edge anywhere.
+// and green halves, he keeps the thin light edge round his dark hair and no rim. Light: no rim and no edge anywhere, except the
+// finish panel: a dark scrim in both themes, so its Bolo wears the rim in both (on one element, no hair edge, no floor shadow).
+// The party's raining Bolos fall over the page: the rim on dark (and no floor shadow in the drawing), nothing on light.
 for (const dark of [false, true]) {
   await test(`Bolo's hair: a light edge in dark mode only; the family rim on the page (${dark ? 'dark' : 'light'})`, { width: 360, height: 640, dark, setup: { deuce: 'golden', voiceInput: false } }, async (page) => {
     await page.goto(URL_);
@@ -667,6 +669,12 @@ for (const dark of [false, true]) {
     assert.equal(await filter('.news-hero .bolo-wrap'), rim, "What's new: the same as the hub");
     assert.equal(await filter('.news-hero .bolo-hair'), 'none', "What's new: the hair has no edge of its own");
     await page.goto(URL_);
+    await page.locator('#heroBolo .bolo-hair').waitFor();
+    for (const k of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(k);
+    await page.locator('.kit-party img').first().waitFor();
+    assert.equal(await filter('.kit-party img:first-child'), rim, 'the party: the same as the hub');
+    assert.equal(await filter('.kit-party'), 'none', 'the party: the rim is on each Bolo, not on the layer too');
+    assert.equal(decodeURIComponent(await page.locator('.kit-party img').first().getAttribute('src')).includes('bolo-shadow'), !dark, 'the party: no floor shadow under the rim');
     await start(page);
     const board = await filter('.centre .bolo-hair');
     if (dark) assert.match(board, /drop-shadow\(rgba\(238, 243, 255/, 'dark: on the scoreboard the hair has its light edge');
@@ -675,6 +683,21 @@ for (const dark of [false, true]) {
     for (const team of ['red', 'blue', 'red', 'blue', 'red', 'blue']) await tap(page, team);
     assert.equal(await page.locator('.centre .bolo-hair').getAttribute('class'), 'bolo-hair gold');
     assert.match(await filter('.centre .bolo-hair'), /255, 207, 36/, 'the golden hair keeps only its own glow');
+    assert.ok(!(await filter('.centre .bolo-wrap')).includes(RIM), 'the scoreboard at Golden Point: still no rim');
+    // The finish panel, in both themes. Stopped at 40-40 it is a draw: Bolo's hair is dark, the case the rim is for.
+    page.once('dialog', (d) => d.accept());
+    await page.locator('[data-act=menu]').click();
+    await page.locator('[data-act=edit]').click();
+    await page.locator('[data-act=stop]').click();
+    await page.locator('.m-finish .bolo-hair').waitFor();
+    const fin = await filter('.f-bolo');
+    assert.ok(fin.includes(RIM), `the finish panel: Bolo wears the rim (${fin})`);
+    assert.equal(fin.split('drop-shadow').length - 1, 4, 'the finish panel: the rim alone, four hard 1 px shadows');
+    assert.equal(await page.locator('.m-finish .bolo-hair').getAttribute('class'), 'bolo-hair', 'a draw: dark hair');
+    assert.equal(await filter('.m-finish .bolo-hair'), 'none', 'the finish panel: the hair has no edge of its own');
+    assert.equal(await filter('.f-bolo svg'), 'none', 'the finish panel: the rim is on one element only');
+    assert.equal(await filter('.m-finish'), 'none', 'the finish panel: nothing else is rimmed');
+    assert.equal(await page.locator('.m-finish .bolo-shadow').evaluate((e) => getComputedStyle(e).opacity), '0', 'the finish panel: no floor shadow under the rim');
   });
 }
 // Catalan buttons say what they do in the imperative («Prova», «Canvia», «Desa»), never the infinitive («Provar»).

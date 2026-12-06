@@ -103,12 +103,19 @@ main { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
 :root[data-theme="dark"] .bolo-hair:not(.gold) { filter: var(--hair-edge); }
 :root { --hair-edge: drop-shadow(0 0 0.6px rgba(238, 243, 255, 0.95)) drop-shadow(0 0 0.6px rgba(238, 243, 255, 0.7)); }
 /* On the page (the hub and What's new) Bolo wears the RV Labs family rim instead: a thin warm line round the whole of him, dark
-   theme only (--halo). The hair's own edge is off there, so the two do not stack. The scoreboard's Bolo, on the red and green
-   halves, keeps the hair edge and his drop-shadow. */
+   theme only (--halo). The hair's own edge is off there, so the two do not stack. The scoreboard's Bolo stands on the red and
+   green halves, a bright coloured board in both themes: no rim there; he keeps the hair edge and his drop-shadow. */
 .hero .bolo-wrap { filter: var(--halo); }
 .hero { --hair-edge: none; }
 /* His floor shadow is dark on dark, unseen; with the rim round it it would show as a pale slab, so it is off where the rim is on. */
 .hero .bolo-shadow { opacity: var(--floor, 0.16); }
+/* The finish panel is a dark scrim in both themes, so its Bolo wears the rim in both: on the one element, with no hair edge and no
+   floor shadow under it. The winner's golden hair keeps its glow. */
+.f-bolo { filter: var(--kit-rim); }
+.m-finish { --hair-edge: none; }
+.m-finish .bolo-shadow { opacity: 0; }
+/* The party's raining Bolos (the kit draws them as images) fall over the page: the rim in the dark theme, like the hub's. */
+.kit-party img { filter: var(--halo); }
 /* Bolo stays in front of the board and briefly jumps when the hair transforms. */
 .centre .bolo-wrap { transition: transform 0.35s cubic-bezier(.3, 1.6, .5, 1); z-index: 2; animation: drift 9s ease-in-out infinite; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.3)); }
 /* Drift translates Bolo while the transformation animation scales him. */

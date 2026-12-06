@@ -3,7 +3,7 @@
 // The shared parts run on the RV Labs kit (kit/, never edited here; docs/KIT.md in rvlabs-skeleton): languages, the footer
 // with the install button, What's new and the changelog, updates, backup (in Ajustes), costumes and secrets.
 (() => {
-  const VERSION = '0.19.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.19.1'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'padel-score';
   const STORE = 'padel-score'; // the storage prefix: every key is padel-score.<key>
@@ -582,6 +582,8 @@
     art: () => {
       const box = document.createElement('div');
       box.innerHTML = Bolo.svg('cheer');
+      // In the dark theme they wear the rim (style.css), which would turn the floor shadow into a pale plate: no shadow then.
+      if (getComputedStyle(document.documentElement).getPropertyValue('--floor').trim() === '0') box.querySelector('.bolo-shadow')?.remove();
       Kit.season.dress(box.firstElementChild);
       return box.innerHTML;
     },
