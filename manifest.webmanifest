@@ -1,6 +1,6 @@
 {
   "name": "Padel Score · Bolo",
-  "short_name": "Padel Score",
+  "short_name": "Padel",
   "description": "Bolo te lleva el marcador de pádel y tenis: canta los puntos y escucha «rojo» o «verde».",
   "lang": "es",
   "start_url": "./",
@@ -12,7 +12,8 @@
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

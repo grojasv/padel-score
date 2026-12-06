@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-<rect width="512" height="512" fill="#1f5fbf"/>
-<rect x="0" y="0" width="512" height="256" fill="#17488f"/>
-<line x1="0" y1="256" x2="512" y2="256" stroke="#ffffff" stroke-width="10"/>
-<line x1="256" y1="120" x2="256" y2="392" stroke="#ffffff" stroke-width="6" opacity="0.8"/>
-<line x1="0" y1="120" x2="512" y2="120" stroke="#ffffff" stroke-width="6" opacity="0.8"/>
-<line x1="0" y1="392" x2="512" y2="392" stroke="#ffffff" stroke-width="6" opacity="0.8"/>
-<circle cx="256" cy="256" r="200" fill="none" stroke="#e63946" stroke-width="8" opacity="0.9"/>
-<svg x="76" y="84" width="360" height="360" class="bolo mood-happy" viewBox="19 3 165 185" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bolo">
+<style>.mascot-deco,.mascot-shadow,.mascot-spark,.mascot-steam,.mascot-confetti,.mascot-dots,.mascot-drop,.mascot-glow,.mascot-puffs,.mascot-puff,.mascot-zzz,.mascot-mark,.mascot-bubbles,.bolo-shadow{display:none!important}</style>
+<defs><filter id="edge" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceAlpha" stdDeviation="4.69"/>
+<feComponentTransfer result="grown"><feFuncA type="linear" slope="14" intercept="-1.1"/></feComponentTransfer>
+<feFlood flood-color="#181723"/><feComposite in2="grown" operator="in"/>
+<feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="512" height="512" fill="#245cad"/>
+<g filter="url(#edge)"><svg x="19.93" y="6.65" width="472.13" height="472.13" overflow="visible" class="bolo mood-happy" viewBox="19 3 165 185" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bolo">
   <g class="bolo-body">
     <circle cx="100" cy="127" r="55" fill="#d8ed43" stroke="#181723" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M150 123 A50 50 0 0 1 57 151 Q86 183 122 163 Q146 149 150 123 Z" fill="#b2cd34"/>
@@ -23,9 +23,9 @@
     </g>
     <g transform="translate(0 -14)">
       <g class="bolo-eyes">
-      <clipPath id="bolo1-eyes"><path d="M59 128 Q73 119 92 132 Q92 148 77 150 Q63 150 59 128 Z"/><path d="M59 128 Q73 119 92 132 Q92 148 77 150 Q63 150 59 128 Z" transform="translate(200 0) scale(-1 1)"/></clipPath>
+      <clipPath id="bolo1-eyes-i"><path d="M59 128 Q73 119 92 132 Q92 148 77 150 Q63 150 59 128 Z"/><path d="M59 128 Q73 119 92 132 Q92 148 77 150 Q63 150 59 128 Z" transform="translate(200 0) scale(-1 1)"/></clipPath>
       <path d="M59 128 Q73 119 92 132 Q92 148 77 150 Q63 150 59 128 Z" fill="#fffdf3" stroke="#181723" stroke-width="3" stroke-linejoin="round"/><g transform="translate(200 0) scale(-1 1)"><path d="M59 128 Q73 119 92 132 Q92 148 77 150 Q63 150 59 128 Z" fill="#fffdf3" stroke="#181723" stroke-width="3" stroke-linejoin="round"/></g>
-      <g clip-path="url(#bolo1-eyes)"><g class="bolo-pupils"><ellipse cx="78" cy="138" rx="7.5" ry="10" fill="#181723"/>
+      <g clip-path="url(#bolo1-eyes-i)"><g class="bolo-pupils"><ellipse cx="78" cy="138" rx="7.5" ry="10" fill="#181723"/>
       <circle cx="76" cy="135" r="2.5" fill="#fff"/><ellipse cx="122" cy="138" rx="7.5" ry="10" fill="#181723"/>
       <circle cx="120" cy="135" r="2.5" fill="#fff"/></g></g>
     </g><path d="M61 122 Q70 114 85 121" fill="none" stroke="#181723" stroke-width="4" stroke-linecap="round"/><g transform="translate(200 0) scale(-1 1)"><path d="M61 122 Q70 114 85 121" fill="none" stroke="#181723" stroke-width="4" stroke-linecap="round"/></g>
@@ -35,5 +35,5 @@
       <path d="M92 181 Q102 174 114 177 Q109 186 101 188 Q96 188 92 181 Z" fill="#ff913e" stroke="none"/></g>
     </g>
   </g>
-</svg>
+</svg></g>
 </svg>

@@ -1,4 +1,5 @@
-<svg class="bolo mood-happy" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bolo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 238 220" width="238" height="220" role="img" aria-label="Bolo">
+<svg x="16.94" y="-1.4" width="207.15" height="207.15" overflow="visible" class="bolo mood-happy" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bolo">
   <ellipse class="bolo-shadow" cx="101" cy="213" rx="49" ry="4" fill="#181723" opacity="0.16"/>
   <g class="bolo-body">
     <g stroke="#181723" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
@@ -44,4 +45,5 @@
       <path d="M92 181 Q102 174 114 177 Q109 186 101 188 Q96 188 92 181 Z" fill="#ff913e" stroke="none"/></g>
     </g>
   </g>
+</svg>
 </svg>

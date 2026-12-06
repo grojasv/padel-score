@@ -9,7 +9,7 @@ The app is plain HTML, CSS and JavaScript, with no build step.
 - `mascot.js`: Bolo (SVG). `data/lines.json`: his lines. `data/news.json`: What's new (`#/news`), short and for players; below it the app shows `CHANGELOG.md` (`#/changelog`).
 - `app.json`: what the app is; `node kit/tools/app-json.mjs --write` writes it into `index.html`, `README.md` and the manifest.
 - `kit/`: the RV Labs kit, copied from [rvlabs-skeleton](https://github.com/grojasv/rvlabs-skeleton) (its `docs/KIT.md`). Never edited here: change it in the skeleton, then `node scripts/sync.mjs ../padel-score` there. `node kit/tools/check.mjs` proves the copy is untouched.
-- `scripts/`: tests, the validator (lines, version, service worker files, index.html tags) and the icon generator (`node scripts/make-icons.mjs`).
+- `scripts/`: tests, the validator (lines, version, service worker files, index.html tags) and the icon generator (`npm run icons`: the kit's shared recipe, Bolo's real head on one flat colour; it also writes `docs/mascot.svg` and the manifest's icon list).
 
 ## Run locally
 ```bash

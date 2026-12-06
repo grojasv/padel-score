@@ -2,6 +2,15 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.19.0] - 2026-12-06
+### Changed
+- **Kit 1.4.0** (from 1.3.2): the RV Labs family rules for mascots, icons and the name under the icon ([the skeleton's conventions, § 8](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/CONVENTIONS.md#8-the-mascot)).
+- The icon is drawn by the kit's shared recipe (`kit/tools/icons.mjs`): Bolo's real head, bigger, on one flat blue, with a thicker outline; no court lines and no red ring. A maskable set of its own in 192 and 512, fitted inside the safe circle, and a 32 px PNG favicon (`icons/favicon-32.png`).
+- `docs/mascot.svg` is in the frame all the RV Labs apps share (238 × 220, the same height, the feet on one line).
+- On the dark theme Bolo wears the kit's thin warm rim (`--kit-rim`) on the first page and in What's new, round the whole of him; the light edge on his hair and his floor shadow are off there, so nothing stacks. On the scoreboard, on the red and green halves, he is as he was (his drop-shadow and the hair's edge). Light theme: no change.
+- The name under the icon is now `Padel` (it was `Padel Score`, too long for a phone's line); an iPhone is told it too (`apple-mobile-web-app-title`).
+- Service worker cache `padel-score-0.19.0`.
+
 ## [0.18.5] - 2026-12-06
 ### Fixed
 - **Bolo's bubble sideways** (640×360 and similar) floated over his lower half for about six seconds after each point. Sideways it is now hidden from view (he says the line aloud; a screen reader still reads it, aria-live). Upright it stays under the buttons.

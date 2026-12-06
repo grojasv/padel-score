@@ -26,6 +26,7 @@
   --serve: #dcef3a; /* the serving side's ring and name pill */
   --shadow: 0 4px 0 rgba(18, 32, 61, 0.18);
   --radius: 16px;
+  --halo: none; /* the family's thin warm rim round Bolo (kit.css --kit-rim): dark theme only */
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -37,12 +38,13 @@
     --muted: #a5b5d8;
     --line: #2b4278;
     --shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+    --halo: var(--kit-rim); --floor: 0;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0d1a33; --bg2: #13254a; --card: #182c55; --ink: #eef3ff; --muted: #a5b5d8; --line: #2b4278;
-  --shadow: 0 4px 0 rgba(0, 0, 0, 0.35); color-scheme: dark;
+  --shadow: 0 4px 0 rgba(0, 0, 0, 0.35); --halo: var(--kit-rim); --floor: 0; color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -100,6 +102,13 @@ main { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bolo-hair:not(.gold) { filter: var(--hair-edge); } }
 :root[data-theme="dark"] .bolo-hair:not(.gold) { filter: var(--hair-edge); }
 :root { --hair-edge: drop-shadow(0 0 0.6px rgba(238, 243, 255, 0.95)) drop-shadow(0 0 0.6px rgba(238, 243, 255, 0.7)); }
+/* On the page (the hub and What's new) Bolo wears the RV Labs family rim instead: a thin warm line round the whole of him, dark
+   theme only (--halo). The hair's own edge is off there, so the two do not stack. The scoreboard's Bolo, on the red and green
+   halves, keeps the hair edge and his drop-shadow. */
+.hero .bolo-wrap { filter: var(--halo); }
+.hero { --hair-edge: none; }
+/* His floor shadow is dark on dark, unseen; with the rim round it it would show as a pale slab, so it is off where the rim is on. */
+.hero .bolo-shadow { opacity: var(--floor, 0.16); }
 /* Bolo stays in front of the board and briefly jumps when the hair transforms. */
 .centre .bolo-wrap { transition: transform 0.35s cubic-bezier(.3, 1.6, .5, 1); z-index: 2; animation: drift 9s ease-in-out infinite; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.3)); }
 /* Drift translates Bolo while the transformation animation scales him. */

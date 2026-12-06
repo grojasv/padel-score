@@ -648,17 +648,30 @@ for (const [width, height] of [[640, 360], [844, 390], [360, 640]]) {
     else assert.ok(b.w > 100 && b.h > 15, `upright the bubble shows (${b.w}×${b.h})`);
   });
 }
-// Dark mode only: a thin light edge round Bolo's dark hair (a filter; the drawing is the same). Light: no change at all.
+// Dark mode only. On the page (the hub, What's new) Bolo wears the RV Labs family rim, a thin warm line round the whole of him
+// (kit.css --kit-rim), and his hair has no edge of its own, so the two do not stack. On the scoreboard, where he stands on the red
+// and green halves, he keeps the thin light edge round his dark hair and no rim. Light: no rim and no edge anywhere.
 for (const dark of [false, true]) {
-  await test(`Bolo's hair: a light edge in dark mode only (${dark ? 'dark' : 'light'})`, { width: 360, height: 640, dark, setup: { deuce: 'golden', voiceInput: false } }, async (page) => {
+  await test(`Bolo's hair: a light edge in dark mode only; the family rim on the page (${dark ? 'dark' : 'light'})`, { width: 360, height: 640, dark, setup: { deuce: 'golden', voiceInput: false } }, async (page) => {
     await page.goto(URL_);
     await page.locator('#heroBolo .bolo-hair').waitFor();
     const filter = (sel) => page.locator(sel).evaluate((e) => getComputedStyle(e).filter);
-    const hub = await filter('#heroBolo .bolo-hair');
-    if (dark) assert.match(hub, /drop-shadow/, 'dark: the hair has its light edge');
-    else assert.equal(hub, 'none', 'light: the hair is untouched');
+    const RIM = 'rgba(245, 231, 204, 0.78)';
+    assert.equal(await filter('#heroBolo .bolo-hair'), 'none', 'the hub: the hair has no edge of its own');
+    const rim = await filter('#heroBolo');
+    if (dark) { assert.ok(rim.includes(RIM), `dark: the hub's Bolo wears the rim (${rim})`); assert.equal(rim.split('drop-shadow').length - 1, 4, 'the rim is four hard 1 px shadows'); }
+    else assert.equal(rim, 'none', 'light: no rim');
+    assert.equal(await page.locator('#heroBolo .bolo-shadow').evaluate((e) => getComputedStyle(e).opacity), dark ? '0' : '0.16', 'his floor shadow: as drawn on light, off under the rim (it would show as a pale slab)');
+    await page.goto(`${URL_}#/news`);
+    await page.locator('.news-hero .bolo-hair').waitFor();
+    assert.equal(await filter('.news-hero .bolo-wrap'), rim, "What's new: the same as the hub");
+    assert.equal(await filter('.news-hero .bolo-hair'), 'none', "What's new: the hair has no edge of its own");
+    await page.goto(URL_);
     await start(page);
-    assert.equal(await filter('.centre .bolo-hair'), hub, 'the same on the scoreboard');
+    const board = await filter('.centre .bolo-hair');
+    if (dark) assert.match(board, /drop-shadow\(rgba\(238, 243, 255/, 'dark: on the scoreboard the hair has its light edge');
+    else assert.equal(board, 'none', 'light: the hair is untouched');
+    assert.ok(!(await filter('.centre .bolo-wrap')).includes(RIM), 'the scoreboard: no rim, only his drop-shadow');
     for (const team of ['red', 'blue', 'red', 'blue', 'red', 'blue']) await tap(page, team);
     assert.equal(await page.locator('.centre .bolo-hair').getAttribute('class'), 'bolo-hair gold');
     assert.match(await filter('.centre .bolo-hair'), /255, 207, 36/, 'the golden hair keeps only its own glow');
