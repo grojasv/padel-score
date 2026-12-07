@@ -2,6 +2,11 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.19.4] - 2026-12-07
+### Changed
+- **Kit 1.6.1** (from 1.5.1), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).
+- Service worker cache `padel-score-0.19.4`.
+
 ## [0.19.3] - 2026-12-07
 ### Changed
 - New address: https://padel.rvlabs.app/ (the old one redirects). Kit 1.5.1.
