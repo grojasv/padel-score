@@ -727,7 +727,7 @@ await test('costumes: the season\'s hat on every Bolo (hub, scoreboard), sunglas
   await page.locator('#heroBolo .kit-costume-christmas').waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.season), 'christmas');
   await page.locator('#heroBolo').click(); // Bolo is drawn again (cheer): he is dressed again
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(650); // his jump (0.55 s) is over: mid-squash the hat stretches up for a moment
   assert.equal(await page.locator('#heroBolo .kit-costume').count(), 1, 'dressed again after a redraw, once');
   // The hat has its room (--kit-hat-room-px on Bolo's holder): it never covers the sport switch, nor ‹ Volver on What's new.
   const under = async (above, hat) => {
@@ -1016,6 +1016,86 @@ await test('updates: no reload on first install, waits for the match and the set
   await page.locator('#clog h2').first().waitFor();
   await ctx.setOffline(false);
   bump = 0;
+});
+
+// ---------- kit 1.5: the language switch (the kit builds it, CA · ES · EN), the first open, and Bolo's bubble ----------
+async function hubReady(page, url = URL_) {
+  await page.goto(url);
+  await page.locator('.hero .bubble').waitFor();
+  await page.waitForFunction(() => !/intro/.test(document.documentElement.className), null, { timeout: 4000 });
+}
+for (const [width, height, text, dark] of [[360, 640, 100, false], [360, 640, 130, true], [390, 844, 100, true], [390, 844, 160, false]]) {
+  await test('language switch (kit 1.5): CA · ES · EN, three round buttons, 44 × 44 to tap with no overlap, the top bar fits', { width, height, text, dark }, async (page) => {
+    await hubReady(page);
+    for (const where of ['es', 'en']) {
+      if (where === 'en') await page.locator('.langs [data-lang=en]').click();
+      const s = await page.evaluate(() => {
+        const g = document.querySelector('.langs'), bs = [...g.querySelectorAll('button')];
+        const hits = bs.map((b) => { const r = b.getBoundingClientRect(), a = getComputedStyle(b, '::after'), cs = getComputedStyle(b);
+          const top = r.top + parseFloat(cs.borderTopWidth) + (parseFloat(a.top) || 0), bottom = r.bottom - parseFloat(cs.borderBottomWidth) - (parseFloat(a.bottom) || 0);
+          return { l: r.left, r: r.right, h: Math.max(bottom - top, r.height), w: r.width, radius: cs.borderTopLeftRadius, border: cs.borderTopWidth }; });
+        const W = innerWidth, brand = document.querySelector('.brand').getBoundingClientRect(), langs = g.getBoundingClientRect();
+        return { order: bs.map((b) => b.dataset.lang), pressed: bs.map((b) => b.getAttribute('aria-pressed')), names: bs.map((b) => b.getAttribute('aria-label')),
+          group: [g.classList.contains('kit-langs'), g.getAttribute('role'), g.getAttribute('aria-label')], hits,
+          fits: langs.right <= W + 0.5 && brand.right <= W + 0.5 && document.documentElement.scrollWidth <= W,
+          apart: !(brand.right > langs.left + 0.5 && brand.bottom > langs.top + 0.5 && langs.bottom > brand.top + 0.5) };
+      });
+      assert.deepEqual(s.order, ['ca', 'es', 'en'], `${where}: CA · ES · EN`);
+      assert.deepEqual(s.pressed, ['ca', 'es', 'en'].map((l) => String(l === where)), `${where}: the current one is pressed`);
+      assert.deepEqual(s.names, ['Català', 'Español', 'English']);
+      assert.deepEqual(s.group, [true, 'group', where === 'en' ? 'Language' : 'Idioma'], `${where}: the group is named in the language in use`);
+      for (const h of s.hits) {
+        assert.ok(h.w >= 43.99 && h.h >= 43.99, `${where}: a tap of ${h.w}×${h.h}`);
+        assert.equal(h.border, '2px', 'separate buttons, each with its own outline');
+        assert.ok(parseFloat(h.radius) >= 20, `round buttons (${h.radius})`);
+      }
+      for (let i = 1; i < s.hits.length; i++) assert.ok(s.hits[i].l >= s.hits[i - 1].r, 'the buttons stand apart');
+      assert.ok(s.fits && s.apart, `${where}: the top bar fits ${width} px and nothing in it overlaps`);
+    }
+  });
+}
+// The first open: the phone's languages in order, the first that is CA, ES or EN; none of them: English (never the app's own).
+for (const [phone, want, word] of [[['fr-FR'], 'en', /New match/], [['fr', 'es-MX'], 'es', /Nuevo partido/], [['de-DE', 'ca-ES', 'es-ES'], 'ca', /Partit nou/], [['en-GB', 'ca'], 'en', /New match/]]) {
+  await test(`languages (kit 1.5): a first open on a phone set to ${phone.join(', ')} shows ${want.toUpperCase()}`, { width: 360, height: 640 }, async (page) => {
+    await page.addInitScript((l) => { Object.defineProperty(Navigator.prototype, 'languages', { get: () => l }); Object.defineProperty(Navigator.prototype, 'language', { get: () => l[0] }); }, phone);
+    await hubReady(page);
+    assert.equal(await page.evaluate(() => document.documentElement.lang), want);
+    assert.match(await page.locator('a[href="#/setup"]').first().innerText(), word);
+    assert.equal(await page.locator(`.langs [data-lang=${want}]`).getAttribute('aria-pressed'), 'true');
+  });
+}
+// Bolo's bubble is the kit's, its tail on his mouth with one line or three, bare or in a seasonal hat; the hub's and What's new's.
+const ONE = '¡Vamos!', THREE = '¡Vamos! Hoy jugamos un partido largo de verdad, con tres sets y mucho ritmo.';
+for (const [width, height, season, text, dark] of [[360, 640, 'none', 100, false], [390, 844, 'none', 100, true], [360, 640, 'christmas', 130, true], [390, 844, 'christmas', 160, false]]) {
+  for (const hash of ['#/', '#/news']) await test(`bubble (kit 1.5): the tail points at Bolo's mouth (${hash}, ${width}×${height}, ${season}, ${text} %)`, { width, height, text, dark }, async (page) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // Bolo stands still
+    await hubReady(page, `${URL_}?season=${season}${hash}`);
+    assert.deepEqual(await page.evaluate(() => { const b = document.querySelector('.hero .bubble'); return [b.tagName, b.classList.contains('kit-bubble'), b.dataset.tail, b.closest('[aria-live]')?.id]; }), ['P', true, 'left', 'view'], 'the kit\'s bubble, a <p> with its tail on the left, inside the live region');
+    const seen = [];
+    for (const line of [ONE, THREE]) {
+      await page.evaluate((t) => { document.querySelector('.hero .bubble').textContent = t; }, line);
+      const m = await page.evaluate(() => {
+        const b = document.querySelector('.hero .bubble'), r = b.getBoundingClientRect(), cs = getComputedStyle(b), s = getComputedStyle(b, '::before');
+        const mouth = document.querySelector('.hero .bolo-mouth').getBoundingClientRect(), bolo = document.querySelector('.hero .bolo-wrap svg').getBoundingClientRect();
+        const range = document.createRange(); range.selectNodeContents(b);
+        return { tail: r.top + parseFloat(s.top) + parseFloat(cs.borderTopWidth), x: parseFloat(s.left) + parseFloat(cs.borderLeftWidth), drawn: s.content,
+          mouth: mouth.top + mouth.height / 2, gap: r.left - bolo.right, lines: new Set([...range.getClientRects()].map((q) => Math.round(q.top))).size, wide: document.documentElement.scrollWidth - innerWidth };
+      });
+      assert.equal(m.drawn, '""', 'the tail is drawn');
+      assert.ok(Math.abs(m.x) < 0.75, `the tail sits on the bubble's left edge (${m.x})`);
+      assert.ok(Math.abs(m.tail - m.mouth) <= 8, `«${line.slice(0, 12)}»: the tail is at ${m.tail.toFixed(1)}, Bolo's mouth at ${m.mouth.toFixed(1)}`);
+      assert.ok(m.gap >= 12, `room for the tail beside Bolo (${m.gap.toFixed(1)} px)`);
+      assert.ok(m.wide <= 0, 'nothing sideways');
+      seen.push(m);
+    }
+    assert.ok(seen[1].lines >= 3 && seen[1].lines > seen[0].lines, `the long line takes more lines (${seen[0].lines} → ${seen[1].lines})`);
+    assert.ok(Math.abs(seen[0].tail - seen[1].tail) < 0.5, `the tail stays put from one line to three (${seen[0].tail} → ${seen[1].tail})`);
+  });
+}
+await test('bubble (kit 1.5): a tap on Bolo pops his new line', { width: 390, height: 844 }, async (page) => {
+  await hubReady(page);
+  await page.locator('#heroBolo').click();
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.hero .bubble')).animationName), 'kit-bubble-pop', 'a new line pops');
 });
 
 await browser.close();

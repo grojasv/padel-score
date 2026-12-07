@@ -3,7 +3,7 @@
 // The shared parts run on the RV Labs kit (kit/, never edited here; docs/KIT.md in rvlabs-skeleton): languages, the footer
 // with the install button, What's new and the changelog, updates, backup (in Ajustes), costumes and secrets.
 (() => {
-  const VERSION = '0.19.1'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.19.2'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'padel-score';
   const STORE = 'padel-score'; // the storage prefix: every key is padel-score.<key>
@@ -132,7 +132,7 @@
   const readJSON = (k, fb) => { try { return JSON.parse(store.get(k)) ?? fb; } catch { return fb; } };
   // The kit's keys (lang, newsSeen, backupAt) live under the same prefix, through Kit.store.
   const kitStore = Kit.store(STORE);
-  // Languages (the kit): the saved choice, else the phone's language, else Spanish.
+  // Languages (the kit): the saved choice, else the first of CA, ES or EN in the phone's list, else English.
   const L = Kit.i18n({ langs: LANGS, store: kitStore });
   let lang = L.lang;
   const t = (o) => (o ? L.t(o) : '');
@@ -212,7 +212,7 @@
       </div>
       <section class="hero">
         <div class="bolo-wrap idle" id="heroBolo">${Bolo.svg('happy')}</div>
-        <div class="bubble">${esc(hello)}</div>
+        <p class="bubble kit-bubble" data-tail="left">${esc(hello)}</p>
       </section>
       <div class="actions">
         ${cur ? `<button class="btn go big" id="continueBtn" type="button">▶ ${esc(t(TEXT.continue))}<small>${esc(teamName(cur.setup, 'red'))} – ${esc(teamName(cur.setup, 'blue'))}</small></button>` : ''}
@@ -250,6 +250,7 @@
         let next = b.textContent;
         while (next === b.textContent) next = pool[Math.floor(Math.random() * pool.length)];
         b.textContent = next;
+        b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); // the kit's pop: it grows out of its tail
       }
     });
     view.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', () => Fx.shareMatch(cardOf(log[Number(b.dataset.share)]))));
@@ -497,7 +498,7 @@
       <a class="back" href="#/">${esc(t(TEXT.back))}</a>
       <section class="hero news-hero">
         <div class="bolo-wrap idle">${Bolo.svg('cheer')}</div>
-        <div class="bubble">${esc(t(TEXT.newsHello))}</div>
+        <p class="bubble kit-bubble" data-tail="left">${esc(t(TEXT.newsHello))}</p>
       </section>
       <h2 class="sec">${esc(t(TEXT.news))}</h2>
       ${news.list()}
@@ -516,7 +517,6 @@
 
   function route() {
     const r = location.hash.replace(/^#\/?/, '');
-    document.querySelector('.langs')?.setAttribute('aria-label', t(TEXT.language)); // said in the language in use
     if (r === 'match') { if (!match) openMatch(); return; }
     setupDirty = false;
     closeMatch();
@@ -547,7 +547,7 @@
 
   // ---------- the kit's extras: what Bolo says, backup, costumes, secrets ----------
   // Bolo says a kit line in his bubble on the hub, else in a short toast.
-  Kit.config({ say: (text) => { const b = view.querySelector('.hero .bubble'); if (b) b.textContent = text; else Kit.toast(text); } });
+  Kit.config({ say: (text) => { const b = view.querySelector('.hero .bubble'); if (b) { b.textContent = text; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } else Kit.toast(text); } });
   // Backup (Ajustes → Tus datos): every padel-score.* key: settings and names, the history, a match in progress, the language.
   Kit.backup.start({
     more: false,

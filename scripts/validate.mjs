@@ -4,10 +4,12 @@
 // - every file in the service worker's SHELL exists, and every local file index.html loads is in SHELL
 // - data/news.json (What's new): ids newest first, each version and date in CHANGELOG.md, ES, CA and EN text
 // - index.html has the tags in the RV Labs conventions, icons/og.png is 1200 × 630, and the manifest is complete
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkIcons } from '../kit/tools/icons.mjs';
+import { langProblems } from '../kit/tools/langs.mjs';
+import { bubbleProblems } from '../kit/tools/bubble.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => readFileSync(join(root, f), 'utf8');
@@ -90,6 +92,13 @@ news.forEach((n, i) => {
   for (const l of LANGS) if (typeof n.text?.[l] !== 'string' || !n.text[l].trim()) err(`${w}: no ${l} text`);
 });
 for (const f of ['data/news.json', 'CHANGELOG.md']) if (!shell.includes(f)) err(`${f} is not in sw.js SHELL (What's new works offline)`);
+
+// ---------- the language switch and the speech bubble (kit 1.5): the kit's, the app sets only their tokens ----------
+// (The scoreboard's .m-bubble stays the app's own: no tail, and it clips at two lines.)
+const ownOf = (ext) => readdirSync(root).filter((x) => x.endsWith(ext) && x !== 'sw.js').map(read).join('\n');
+for (const m of langProblems({ html, js: ownOf('.js'), css: ownOf('.css') })) err(`language switch: ${m}`);
+for (const m of bubbleProblems({ html, js: ownOf('.js'), css: ownOf('.css') })) err(`speech bubble: ${m}`);
+if ((app.match(/<p class="bubble kit-bubble" data-tail="left">/g) || []).length !== 2) err('app.js: the hub\'s and What\'s new\'s bubbles must be the kit\'s: <p class="bubble kit-bubble" data-tail="left">');
 
 // ---------- manifest ----------
 const manifest = JSON.parse(read('manifest.webmanifest'));

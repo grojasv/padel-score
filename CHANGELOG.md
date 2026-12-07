@@ -2,6 +2,15 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.19.2] - 2026-12-07
+### Changed
+- **Kit 1.5.0** (from 1.4.0): one language rule, one language switch and one speech bubble for every RV Labs app ([the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md)).
+- **The first open follows the phone**: the saved choice, else the first of Catalan, Spanish or English in the phone's language list, else English (a French phone now opens in English).
+- **The language switch is the kit's** (`L.switcher`): always CA · ES · EN, each a 44 × 44 tap. It was a pill holding three round buttons; it is now three separate round buttons (the nearest shape the kit has), in the same colours, set only through the `--kit-langs-*` tokens. The group is named in the language in use by the kit (app.js no longer does it).
+- **Bolo's bubble is the kit's** (`kit-bubble`, `data-tail="left"`) on the first page and in What's new: the tail is joined to the outline and points at his mouth, with one line or three, bare or in a seasonal hat (it pointed at his hat and hair before, and drifted as the line grew). The bubble's top now sits a fixed distance above his mouth instead of being centred on him; a longer line grows it down. At 360 px Bolo is 170 px wide on the first page (190 before) so his lines are not broken in the middle of a word. A new line pops out of the tail. The scoreboard's bubble (`.m-bubble`, no tail, two lines at most) stays the app's own.
+- Tests: the switch (order, names, pressed state, 44 × 44 taps, separate round buttons, the top bar fits at 360 px and with 130 % and 160 % text, light and dark), the first open for four phone language lists, the tail on Bolo's mouth for one line and three (first page and What's new, bare and in the Christmas hat, 100/130/160 % text), the pop. `validate.mjs` runs the kit's `langProblems` and `bubbleProblems`. The costume test waits for Bolo's jump to end before measuring his hat.
+- Service worker cache `padel-score-0.19.2`.
+
 ## [0.19.1] - 2026-12-06
 ### Fixed
 - Bolo wears the family rim on every dark surface now: on the finish panel (a dark scrim in both themes, so in both; no hair edge or floor shadow under it, the winner's golden glow stays) and on the Bolos that rain at the party in the dark theme. On the scoreboard he stands on the red and green halves, so he wears none.

@@ -1,5 +1,16 @@
 [
   {
+    "id": 15,
+    "version": "0.19.2",
+    "date": "2026-12-07",
+    "emoji": "💬",
+    "text": {
+      "es": "Ahora mi bocadillo sale de mi boca, diga lo que diga. La primera vez te hablo en el idioma de tu móvil, y los botones CA · ES · EN van sueltos.",
+      "ca": "Ara la meva bombolla surt de la meva boca, digui el que digui. La primera vegada et parlo en l’idioma del teu mòbil, i els botons CA · ES · EN van solts.",
+      "en": "Now my speech bubble comes out of my mouth, whatever I say. The first time, I speak your phone’s language, and the CA · ES · EN buttons stand apart."
+    }
+  },
+  {
     "id": 14,
     "version": "0.18.5",
     "date": "2026-12-06",
