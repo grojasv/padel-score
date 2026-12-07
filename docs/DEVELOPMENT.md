@@ -25,7 +25,7 @@ npm test
 
 `npm test` runs the kit check, the app.json check, the engine and voice tests, the validator, `scripts/test-browser.mjs` (real matches in Chrome) and `scripts/test-phone.mjs` (an emulated iPhone and Android phone, touch only). `ONLY=backup node scripts/test-browser.mjs` runs only the tests whose name has that word. GitHub Actions runs the same on every push.
 
-After a release is live: `node scripts/test-phone.mjs --live https://grojasv.github.io/padel-score/` (loads, no errors, the new worker in control, the kit there). What only a real phone can confirm is in [PHONE-CHECK.md](PHONE-CHECK.md).
+After a release is live: `node scripts/test-phone.mjs --live https://padel.rvlabs.app/` (loads, no errors, the new worker in control, the kit there). What only a real phone can confirm is in [PHONE-CHECK.md](PHONE-CHECK.md).
 
 Costumes: `node kit/tools/costumes.mjs --out /tmp/costumes.png` draws Bolo in every season and mood, light and dark. Force one in the app with `?season=christmas` (or `none`).
 

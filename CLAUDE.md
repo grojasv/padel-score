@@ -1,6 +1,6 @@
 # Padel Score: project rules
 
-Phone scoreboard for padel and tennis, run by Bolo (a padel ball mascot) with voice in and out. Plain HTML/CSS/JS, no build step, GitHub Pages under `/padel-score/` (relative paths only). The plan, decisions and data formats are in `SPEC.md`. The shell is borrowed from `grojasv/gym-coach`.
+Phone scoreboard for padel and tennis, run by Bolo (a padel ball mascot) with voice in and out. Plain HTML/CSS/JS, no build step, served from the root of its own subdomain, https://padel.rvlabs.app/ (GitHub Pages, `CNAME`; relative paths only). The plan, decisions and data formats are in `SPEC.md`. The shell is borrowed from `grojasv/gym-coach`.
 
 ## Files
 - `index.html`, `style.css`: the shell. Tokens on `:root`, light and dark.

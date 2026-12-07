@@ -950,7 +950,7 @@ await test('share: where the phone can share files, Share sends the match card a
   const [s] = await page.evaluate(() => window.__shared);
   assert.deepEqual(s.files.map((f) => f.slice(0, 2)), [['padel-score-share.png', 'image/png']]);
   assert.match(s.text, /Gana Guillermina/);
-  assert.match(s.text, /grojasv\.github\.io\/padel-score/);
+  assert.match(s.text, /padel\.rvlabs\.app/);
 });
 
 // ---------- updates and offline, with a real service worker ----------

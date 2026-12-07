@@ -1,5 +1,16 @@
 [
   {
+    "id": 16,
+    "version": "0.19.3",
+    "date": "2026-12-07",
+    "emoji": "🏠",
+    "text": {
+      "es": "Tengo casa nueva: padel.rvlabs.app. Si me tenías instalado, vuelve a instalarme desde ahí.",
+      "ca": "Tinc casa nova: padel.rvlabs.app. Si em tenies instal·lat, torna a instal·lar-me des d’allà.",
+      "en": "I have a new home: padel.rvlabs.app. If you had me installed, install me again from there."
+    }
+  },
+  {
     "id": 15,
     "version": "0.19.2",
     "date": "2026-12-07",

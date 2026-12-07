@@ -5,7 +5,7 @@ Phone scoreboard for padel (and tennis) matches, run by **Bolo**, a bouncy padel
 Decisions taken with Guille on 2026-11-06 in the planning session. The shell is copied from `grojasv/gym-coach`.
 
 ## Stack and shell (reused from gym-coach)
-- Plain HTML/CSS/JS, no build step, GitHub Pages at `https://grojasv.github.io/padel-score/`, relative paths only.
+- Plain HTML/CSS/JS, no build step, GitHub Pages at its own subdomain, `https://padel.rvlabs.app/` (`CNAME`), relative paths only.
 - Copied from gym-coach and adapted:
   - the `store` wrapper (localStorage in try/catch)
   - the language switch (CA/ES/EN buttons, `navigator.language` guess, `t()` helper)

@@ -6,7 +6,7 @@
 <p align="center">Bolo keeps your padel score and calls every point out loud.</p>
 
 <p align="center">
-  <a href="https://grojasv.github.io/padel-score/"><b>▶ Play</b></a>
+  <a href="https://padel.rvlabs.app/"><b>▶ Play</b></a>
   &nbsp;·&nbsp; ES · CA · EN
   &nbsp;·&nbsp; installs on your phone
 </p>

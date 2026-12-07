@@ -53,7 +53,7 @@ if (!shell.includes('data/lines.json')) err('data/lines.json is not in sw.js SHE
 
 // ---------- index.html: browser-facing conventions ----------
 const tag = (re, what) => { const m = html.match(re); if (!m) err(`index.html: no ${what}`); return m?.[1]; };
-if (/(?:src|href)="\//.test(html)) err('index.html: an absolute path (/…): use relative paths, the app lives under /padel-score/');
+if (/(?:src|href)="\//.test(html)) err('index.html: an absolute path (/…): use relative paths, the app keeps working from any base');
 tag(/<html lang="(es|ca|en)"/, '<html lang> set to the default language');
 tag(/name="viewport" content="[^"]*viewport-fit=cover/, 'viewport with viewport-fit=cover (safe areas)');
 const title = tag(/<title>([^<]+)<\/title>/, '<title>');
@@ -65,7 +65,7 @@ tag(/<link rel="icon" href="(icons\/[\w-]+\.png)" type="image\/png"/, 'PNG favic
 tag(/<link rel="apple-touch-icon" href="([^"]+)">/, 'apple-touch-icon');
 tag(/<link rel="manifest" href="(manifest\.webmanifest)">/, 'manifest link');
 const ogUrl = tag(/<meta property="og:url" content="(https:\/\/[^"]+\/)">/, 'og:url');
-if (ogUrl && ogUrl !== `https://grojasv.github.io/${ID}/`) err(`index.html: og:url ${ogUrl} != https://grojasv.github.io/${ID}/`);
+if (ogUrl && ogUrl !== `https://padel.rvlabs.app/`) err(`index.html: og:url ${ogUrl} != https://padel.rvlabs.app/`);
 tag(/<meta property="og:type" content="(website)">/, 'og:type website');
 if (tag(/<meta property="og:title" content="([^"]+)">/, 'og:title') !== title) err('index.html: og:title must match <title>');
 tag(/<meta property="og:description" content="([^"]+)">/, 'og:description');

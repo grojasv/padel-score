@@ -5,7 +5,7 @@
 // platform gets, safe-area insets (viewport-fit=cover, simulated notch and home bar), the app installed (standalone), the
 // update flow and offline, and text not cut off with the phone's text size raised.
 // It is an emulation: Chrome's engine with a phone's size, touch and user agent. docs/PHONE-CHECK.md lists what only a real phone can confirm.
-//   node scripts/test-phone.mjs --live https://grojasv.github.io/padel-score/   the smoke check of a release, on the live site:
+//   node scripts/test-phone.mjs --live https://padel.rvlabs.app/   the smoke check of a release, on the live site:
 //       loads with no errors, the service worker controls the page with this version's cache, the kit is there.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
