@@ -5,7 +5,7 @@
   "mascot": "Bolo",
   "pitch": "Bolo keeps your padel score and calls every point out loud.",
   "description": "Bolo te lleva el marcador de pádel y tenis: canta los puntos y escucha «rojo» o «verde».",
-  "langs": ["es", "ca", "en"],
+  "langs": ["ca", "es", "en"],
   "lang": "es",
   "colors": { "light": "#eaf2ff", "dark": "#0d1a33", "theme": "#0d1a33", "background": "#0d1a33", "og": "#1f5fbf", "icon": "#245cad", "ink": "#181723" },
   "subdomain": "padel",
