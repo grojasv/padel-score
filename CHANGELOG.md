@@ -2,6 +2,13 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.19.5] - 2026-12-07
+### Fixed
+- The app's name in the top bar takes a tap of 44 × 44 (the kit's `kit-tap`, kit 1.6.1); nothing drawn or moved.
+- `validate.mjs`: the og:url check reads app.json `url` instead of the address written out.
+- Tests: the hat test waits for Bolo's jump to end (`settle`, from the skeleton) instead of a fixed 300 ms.
+- Service worker cache `padel-score-0.19.5`.
+
 ## [0.19.4] - 2026-12-07
 ### Changed
 - **Kit 1.6.1** (from 1.5.1), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).

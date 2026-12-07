@@ -69,6 +69,19 @@ async function test(name, { width, height, dark = false, setup = {}, sw = false,
 // ---------- helpers ----------
 const TAP_MS = 650; // the scoreboard ignores a second tap within 600 ms
 const state = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('padel-score.current')));
+// Waits until every animation that ends has ended (the skeleton's settle, kit 1.6.1): what is measured is measured at rest,
+// not mid-jump. Endless ones (an idle sway) are left alone. A fixed wait is not enough on a slow runner.
+async function settle(page) {
+  await page.evaluate(async () => {
+    const running = () => document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity);
+    for (let i = 0; i < 20; i++) {
+      const r = running();
+      if (!r.length) return;
+      await Promise.all(r.map((a) => a.finished.catch(() => {})));
+      await new Promise((ok) => requestAnimationFrame(ok));
+    }
+  });
+}
 async function tap(page, team) { // a real tap in the middle of that half
   const box = await page.locator(`.half.h-${team}`).boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.6);
@@ -262,7 +275,7 @@ for (const season of ['christmas', 'halloween', 'birthday']) {
     await page.locator('.board').waitFor();
     await busyBoard(page);
     await page.waitForFunction(() => document.querySelector('.centre .bolo-wrap svg[data-kit-costume]'), null, { timeout: 3000 });
-    await page.waitForTimeout(300);
+    await settle(page); // the hat's jump (the costume's entrance): measured at rest
     const r = await page.evaluate(() => {
       const hat = [...document.querySelectorAll('.centre .bolo-wrap .kit-costume')].map((g) => g.getBoundingClientRect()).reduce((a, b) => (b.top < a.top ? b : a));
       return { hat: hat.top, badge: document.querySelector('.m-badge').getBoundingClientRect().bottom };
