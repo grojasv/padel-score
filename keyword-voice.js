@@ -13,7 +13,7 @@
   const ready = (model) => teams.every((team) => trained(model?.[team]));
 
   const modules = new WeakMap();
-  function capture(context, onSample, onError) {
+  function capture(context, onSample, onError, { onFrame, acceptAudio } = {}) {
     let stream, source, node, closed = false;
     const detector = KeywordSignal.segmenter(onSample);
     function stop() {
@@ -30,7 +30,7 @@
 
     async function open() {
       try {
-        // Request the stream immediately when called from the training button.
+        // Request the stream immediately when called from a training or match button.
         stream = await navigator.mediaDevices.getUserMedia({ audio: {
           channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true,
         } });
@@ -47,7 +47,10 @@
         stream.getAudioTracks().forEach((track) => track.addEventListener('ended', lost));
         source = context.createMediaStreamSource(stream);
         node = new AudioWorkletNode(context, 'keyword-mic', { outputChannelCount: [1] });
-        node.port.onmessage = ({ data }) => detector.push(data);
+        node.port.onmessage = ({ data }) => {
+          onFrame?.();
+          if (!acceptAudio || acceptAudio()) detector.push(data);
+        };
         node.onprocessorerror = lost;
         // The worklet leaves its output silent. Connecting it keeps capture running.
         source.connect(node).connect(context.destination);
@@ -66,9 +69,11 @@
   }
 
   function listen(opts) {
-    let held = opts.held, session, live = false, lastTeam, lastAt = 0;
-    let armed = false;
+    let held = opts.held, session, live = false, lastTeam, lastAt = 0, lastRejection = 0;
+    let armed = false, inputTimer;
+    const recognize = ready(opts.model) ? KeywordSignal.matcher(opts.model) : null;
     const labels = { es: ['rojo', 'verde'], ca: ['vermell', 'verd'], en: ['red', 'green'] };
+    const rejected = { es: 'Sonido sin coincidencia', ca: 'So sense coincidència', en: 'Sound did not match' };
     let lang = opts.lang;
     const notify = (state) => opts.onState?.(state);
     function updateLive(next) {
@@ -78,8 +83,15 @@
 
     function onSample(template) {
       if (!live || held || opts.isQuiet?.()) return;
-      const team = KeywordSignal.classify(template, opts.model);
-      if (!team) return;
+      const { team, best, margin } = recognize(template);
+      if (!team) {
+        const now = Date.now();
+        if (now - lastRejection >= 3000) {
+          lastRejection = now;
+          opts.onHeard?.({ text: `${rejected[lang] || rejected.es} · D2: ${best.toFixed(2)} / Δ ${margin.toFixed(2)}`, cmd: null, outcome: 'none' });
+        }
+        return;
+      }
       const cmd = { cmd: 'point', team };
       const now = Date.now();
       const text = (labels[lang] || labels.es)[teams.indexOf(team)];
@@ -93,23 +105,44 @@
       opts.onHeard?.({ text, cmd, outcome });
     }
 
+    function stopCapture() {
+      clearTimeout(inputTimer);
+      session?.stop();
+      session = null;
+      armed = false;
+      updateLive(false);
+    }
+
     function start() {
       if (session) return;
-      if (!ready(opts.model)) { notify('untrained'); return; }
+      if (!recognize) { notify('untrained'); return; }
+      function waitForInput() {
+        clearTimeout(inputTimer);
+        inputTimer = setTimeout(() => {
+          if (session !== current) return;
+          stopCapture();
+          opts.onTrace?.('D2: no mic frames');
+          notify('error');
+        }, 4000);
+      }
       const current = capture(opts.context, onSample, (error) => {
         if (session !== current) return;
-        session = null;
-        armed = false;
-        updateLive(false);
+        stopCapture();
         const denied = ['NotAllowedError', 'SecurityError'].includes(error.name);
         opts.onTrace?.(error.name === 'Error' ? error.message : error.name);
         notify(denied ? 'denied' : 'error');
+      }, {
+        onFrame() {
+          if (session !== current || armed) return;
+          armed = true;
+          clearTimeout(inputTimer);
+          updateLive(!held);
+        },
+        acceptAudio: () => !held && !opts.isQuiet?.(),
       });
       session = current;
       current.started.then((ok) => {
-        if (!ok || session !== current) return;
-        armed = true;
-        updateLive(!held);
+        if (ok && session === current && !armed) waitForInput();
       });
     }
 
@@ -118,13 +151,14 @@
     return {
       pause() { held = true; session?.reset(); updateLive(false); notify('paused'); },
       resume() {
+        if (opts.context && opts.context.state !== 'running') opts.context.resume().catch(() => {});
         if (!held) return;
         held = false;
         session?.reset();
         if (armed) updateLive(true);
       },
-      retry() { held = !!opts.isQuiet?.(); start(); },
-      stop() { session?.stop(); session = null; armed = false; updateLive(false); notify('off'); },
+      retry() { stopCapture(); held = !!opts.isQuiet?.(); notify('paused'); start(); },
+      stop() { stopCapture(); notify('off'); },
       setLang(value) { lang = value; },
     };
   }

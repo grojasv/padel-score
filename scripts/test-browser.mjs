@@ -340,6 +340,68 @@ await test('voice: «rojo» and «verde» score, a tap is counted apart, the log
   await fits(page, ['.h-box'], 'heard log');
 });
 
+await test('keyword mic: opens once, ignores announcement audio, and scores after it', { width: 844, height: 390, setup: { voiceDetector: '2', muted: false } }, async (page) => {
+  await page.goto(`${URL_}#/setup`);
+  await page.locator('#setupForm').waitFor();
+  await page.evaluate(() => {
+    const clip = (hz) => Float32Array.from({ length: 6400 }, (_, i) => 0.02 * Math.sin(2 * Math.PI * hz * i / 16000));
+    const template = (hz) => {
+      let sample;
+      const { push } = KeywordSignal.segmenter((value) => { sample = value; });
+      const silence = new Float32Array(320);
+      for (let i = 0; i < 12; i++) push(silence);
+      const input = clip(hz);
+      for (let i = 0; i < input.length; i += 320) push(input.slice(i, i + 320));
+      for (let i = 0; i < 12; i++) push(silence);
+      return Array(4).fill(sample); // existing training from the first release
+    };
+    localStorage.setItem('padel-score.keywords', JSON.stringify({ red: template(350), blue: template(1750) }));
+    window.__keyword = { requests: 0, announcementFrames: 0 };
+    const makeSegmenter = KeywordSignal.segmenter;
+    KeywordSignal.segmenter = (onSample) => {
+      const detector = makeSegmenter(onSample);
+      return { ...detector, push(data) {
+        if (window.__keyword.endAnnouncement) window.__keyword.announcementFrames++;
+        detector.push(data);
+      } };
+    };
+    Kit.speech.say = (_, { onEnd }) => {
+      window.__keyword.endAnnouncement = onEnd;
+      return Promise.resolve('recorded');
+    };
+    navigator.mediaDevices.getUserMedia = async () => {
+      window.__keyword.requests++;
+      const context = Match.audio();
+      const microphone = context.createMediaStreamDestination();
+      window.__keyword.play = (hz) => {
+        const samples = clip(hz);
+        const buffer = context.createBuffer(1, samples.length, 16000);
+        buffer.copyToChannel(samples, 0);
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(microphone);
+        source.start();
+      };
+      return microphone.stream;
+    };
+  });
+  await page.locator('#setupForm button[type=submit]').click();
+  await page.waitForFunction(() => window.__keyword.endAnnouncement && window.__keyword.play);
+  await page.evaluate(() => window.__keyword.play(350));
+  await page.waitForTimeout(650);
+  assert.equal(await page.evaluate(() => window.__keyword.announcementFrames), 0);
+  assert.equal((await state(page)).stack.length, 0);
+  await page.evaluate(() => {
+    const end = window.__keyword.endAnnouncement;
+    delete window.__keyword.endAnnouncement;
+    end();
+  });
+  await page.locator('.mic[data-state=listening]').waitFor();
+  await page.evaluate(() => window.__keyword.play(1750));
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('padel-score.current')).src?.join() === 'vb');
+  assert.equal(await page.evaluate(() => window.__keyword.requests), 1);
+});
+
 await test('voice out: Bolo\'s lines play as recorded clips, sentence by sentence; a command while he talks is dropped', { width: 844, height: 390, setup: { muted: false } }, async (page) => {
   // The phone's voice is faked (it must stay quiet: every line Bolo says here is recorded) and each clip is half a second of
   // silence, so the test makes no noise and Bolo talks long enough to drop a command.

@@ -2,6 +2,10 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.20.2] - 2026-12-08
+### Fixed
+- Detector 2 opens the match microphone directly on tap, measures real microphone input, and keeps announcements out of its noise estimate. It adjusts the matching threshold using existing training samples and logs rejected sounds.
+
 ## [0.20.1] - 2026-12-08
 ### Changed
 - Detector 2 guides four players through training and saves two examples per player for each color. Existing training still works.

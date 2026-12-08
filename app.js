@@ -3,7 +3,7 @@
 // The shared parts run on the RV Labs kit (kit/, never edited here; docs/KIT.md in rvlabs-skeleton): languages, the footer
 // with the install button, What's new and the changelog, updates, backup (in Ajustes), costumes and secrets.
 (() => {
-  const VERSION = '0.20.1'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.20.2'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'padel-score';
   const STORE = 'padel-score'; // the storage prefix: every key is padel-score.<key>
@@ -283,7 +283,7 @@
       }
     });
     view.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', () => Fx.shareMatch(cardOf(log[Number(b.dataset.share)]))));
-    $('continueBtn')?.addEventListener('click', () => { Match.unlock({ mic: !!cur.setup.voiceInput, remote: !!cur.setup.remote }); location.hash = '#/match'; });
+    $('continueBtn')?.addEventListener('click', () => enterMatch(cur.setup, !cur.micOff && !!cur.setup.voiceInput));
     view.querySelectorAll('[data-heard]').forEach((b) => b.addEventListener('click', () => {
       const e = log[Number(b.dataset.heard)];
       const box = document.createElement('div');
@@ -340,7 +340,6 @@
       e.preventDefault();
       const f = new FormData(form);
       if (current() && !confirm(t(TEXT.replaceAsk))) return;
-      Match.unlock({ mic: voiceOk && !!s.voiceInput, remote: !!s.remote }); // inside the tap: audio, speech, wake lock, mic permission
       const serve = f.get('serve');
       const setup = {
         ...s,
@@ -355,7 +354,7 @@
       if (played.mode === 'singles') played.names = { red: [played.names.red[0], ''], blue: [played.names.blue[0], ''] };
       const m = { setup: played, state: Match.engine(played).init(played), stack: [], startedAt: Date.now(), pausedMs: 0, pausedAt: null, warned: [] };
       store.set(KEY.current, JSON.stringify(m));
-      location.hash = '#/match';
+      enterMatch(played, !!played.voiceInput);
     });
   }
 
@@ -648,6 +647,13 @@
       : result.err === 'not-allowed' || result.err === 'service-not-allowed' ? t(TEXT.mtService)
       : !result.err || result.err === 'no-speech' || result.err === 'network' ? t(TEXT.mtSilent) : t(TEXT.mtOther);
     show(); btn.disabled = false;
+  }
+
+  function enterMatch(setup, mic) {
+    Match.unlock({ mic: mic && loadSetup().voiceDetector !== '2', remote: !!setup.remote });
+    location.hash = '#/match';
+    // Keep Detector 2's microphone request in the Start or Continue tap.
+    if (!match) openMatch();
   }
 
   function openMatch() {

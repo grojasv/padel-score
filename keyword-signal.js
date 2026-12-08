@@ -153,7 +153,7 @@
   // Banded dynamic time warping tolerates differences in speaking speed while preserving the order of sounds.
   function distance(a, b) {
     const durationRatio = Math.max(a.length, b.length) / Math.min(a.length, b.length);
-    if (durationRatio > 2.4) return Infinity;
+    if (durationRatio > 1.75) return Infinity;
     let previous = new Float32Array(b.length + 1).fill(Infinity);
     let current = new Float32Array(b.length + 1);
     previous[0] = 0;
@@ -171,18 +171,27 @@
     return previous[b.length] / (a.length + b.length) + 0.07 * Math.log(durationRatio);
   }
 
-  function classify(template, models) {
-    if (!models.red.length || !models.blue.length) return null;
-    const closest = (examples) => Math.min(...examples.map((example) => distance(template, example)));
-    const red = closest(models.red);
-    const blue = closest(models.blue);
-    const best = Math.min(red, blue);
-    const margin = Math.abs(red - blue);
-    if (best > 0.15 || margin < Math.max(0.035, best * 0.18)) return null;
-    return red < blue ? 'red' : 'blue';
+  function matcher(models) {
+    const closest = (template, examples) => Math.min(...examples.map((example) => distance(template, example)));
+    const limit = (examples) => {
+      // Allow the spread between repeated training calls, with headroom for normal variation during play.
+      const neighbors = examples.map((example, i) => closest(example, examples.filter((_, j) => i !== j)));
+      neighbors.sort((a, b) => a - b);
+      return Math.min(0.20, Math.max(0.17, neighbors[Math.floor(neighbors.length / 2)] + 0.035));
+    };
+    const limits = { red: limit(models.red), blue: limit(models.blue) };
+    return (template) => {
+      const red = closest(template, models.red);
+      const blue = closest(template, models.blue);
+      const candidate = red < blue ? 'red' : 'blue';
+      const best = Math.min(red, blue);
+      const margin = Math.abs(red - blue);
+      const team = best <= limits[candidate] && margin >= Math.max(0.03, best * 0.16) ? candidate : null;
+      return { team, best, margin };
+    };
   }
 
-  const api = { segmenter, classify, validTemplate };
+  const api = { segmenter, matcher, validTemplate };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.KeywordSignal = api;
 })(typeof self !== 'undefined' ? self : this);

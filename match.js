@@ -674,23 +674,23 @@
       micState = s;
       // The heard log records mic trouble, and the first time it really listens.
       if (s === 'listening' && !loggedListening) { loggedListening = true; heard({ text: 'mic on', cmd: null, out: 'ok' }); }
-      if ((s === 'denied' || s === 'unsupported') && s !== was) heard({ text: `mic ${s}`, cmd: null, out: 'error' });
+      if ((s === 'denied' || s === 'unsupported' || s === 'untrained') && s !== was) heard({ text: `mic ${s}`, cmd: null, out: 'error' });
       const d = el.querySelector('.mic');
       if (d) { d.dataset.state = micShown(); d.title = micTitle(); }
       if ((s === 'denied') !== (was === 'denied')) render(); // show or hide the "mic blocked" help
     }
     function startListening() {
-      if (!m.setup.voiceInput || m.micOff || !voice.supported() || listener || starting || m.state.finished) return;
+      if (!m.setup.voiceInput || m.micOff || !voice.supported() || listener || starting || m.state.finished || m.pausedAt) return;
       starting = true;
-      (micReady || Promise.resolve('unknown')).then((perm) => {
+      function openListener(perm) {
         starting = false;
+        if (closed || listener || m.micOff || m.state.finished || m.pausedAt) return;
         if (perm.startsWith('error')) heard({ text: `mic ${perm}`, cmd: null, out: 'error' });
         if (perm === 'denied') { setMic('denied'); return; }
-        if (closed || listener || m.micOff || m.state.finished || m.pausedAt) return;
         listener = voice.listen({
           model: opts.keywordModel, context: useKeywords ? audioCtx() : null,
           // Bolo is mid-sentence: start held, so the first recognizer starts after him (not started and aborted).
-          held: talking || (!!Speech?.talking && !m.setup.muted),
+          held: quiet() || (!useKeywords && !!Speech?.talking && !m.setup.muted),
           onTrace: (text) => heard({ text, cmd: null, out: 'error' }),
           lang: getLang(), strict: !!m.setup.strict, names: m.setup.names || {},
           onCommand: command,
@@ -703,7 +703,9 @@
             if (!on && micSince) { m.mic.ms += Date.now() - micSince; micSince = 0; }
           },
         });
-      });
+      }
+      if (useKeywords) openListener('unknown');
+      else (micReady || Promise.resolve('unknown')).then(openListener);
     }
     // The 🎙 button turns voice control on and off for this match. A blocked mic is always a "turn on" (askMic is
     // inside the tap, so Chrome can show its prompt), and turning on always starts a fresh recognizer.
@@ -717,8 +719,11 @@
       }
       m.micOff = false; m.setup.voiceInput = true; save();
       heard({ tap: 'micOnTap' });
-      if (useKeywords) audioCtx()?.resume().catch(() => {});
-      askMic().then(() => (listener ? listener.retry() : startListening()));
+      const start = () => (listener ? listener.retry() : startListening());
+      if (useKeywords) {
+        audioCtx()?.resume().catch(() => {});
+        start();
+      } else askMic().then(start);
       render();
     }
     // The dot: 'off' (slashed) only when the player turned voice off; a mic that is still starting shows as paused.
@@ -896,7 +901,7 @@
       const act = b.dataset.act;
       if (act === 'menu') { menuOpen = !menuOpen; render(); return; }
       if (menuOpen) menuOpen = false; // any other button closes the menu
-      if (act === 'unlock') { unlock({ mic: !!m.setup.voiceInput, remote: !!m.setup.remote }); render(); startListening(); if (!m.stack.length) speak(startLine()); else speak(fullScore()); }
+      if (act === 'unlock') { unlock({ mic: !useKeywords && !!m.setup.voiceInput, remote: !!m.setup.remote }); render(); startListening(); if (!m.stack.length) speak(startLine()); else speak(fullScore()); }
       else if (act === 'undo') { if (m.setup.voiceInput && m.stack.length) heard({ tap: 'undo' }); undo(); }
       // The tap that wins a game draws the summary under the finger, and that same tap's click lands on it:
       // ignore clicks in the first moment so it does not close itself.
@@ -935,7 +940,7 @@
       if (document.visibilityState !== 'visible') return;
       if (!m.state.finished) keepAwake();
       onTick();
-      if (listener && !m.pausedAt) listener.resume();
+      if (listener && !m.pausedAt && !quiet()) listener.resume();
       keepRemotePlaying();
     }
     document.addEventListener('visibilitychange', onVisible);
