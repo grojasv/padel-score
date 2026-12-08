@@ -1,0 +1,130 @@
+// Local keyword recognition. Only spectral templates are saved by Settings.
+(() => {
+  'use strict';
+
+  const teams = ['red', 'blue'];
+  const sampleCount = 4;
+  const supported = () => !!(navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode);
+  const trained = (samples) => Array.isArray(samples) && samples.length === sampleCount &&
+    samples.every(KeywordSignal.validTemplate);
+  const ready = (model) => teams.every((team) => trained(model?.[team]));
+
+  const modules = new WeakMap();
+  function capture(context, onSample, onError) {
+    let stream, source, node, closed = false;
+    const detector = KeywordSignal.segmenter(onSample);
+    function stop() {
+      if (closed) return;
+      closed = true;
+      if (node) {
+        node.port.onmessage = null;
+        node.disconnect();
+        node.port.close();
+      }
+      source?.disconnect();
+      stream?.getTracks().forEach((track) => track.stop());
+    }
+
+    async function open() {
+      try {
+        // Request the stream immediately when called from the training button.
+        stream = await navigator.mediaDevices.getUserMedia({ audio: {
+          channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true,
+        } });
+        if (closed) { stream.getTracks().forEach((track) => track.stop()); return false; }
+        if (!modules.has(context)) {
+          modules.set(context, context.audioWorklet.addModule('keyword-mic.js').catch((error) => {
+            modules.delete(context);
+            throw error;
+          }));
+        }
+        await modules.get(context);
+        if (closed) return false;
+        const lost = () => { if (!closed) { stop(); onError(new Error('audio-capture')); } };
+        stream.getAudioTracks().forEach((track) => track.addEventListener('ended', lost));
+        source = context.createMediaStreamSource(stream);
+        node = new AudioWorkletNode(context, 'keyword-mic', { outputChannelCount: [1] });
+        node.port.onmessage = ({ data }) => detector.push(data);
+        node.onprocessorerror = lost;
+        // The worklet leaves its output silent. Connecting it keeps capture running.
+        source.connect(node).connect(context.destination);
+        return true;
+      } catch (error) {
+        if (!closed) {
+          stop();
+          // A synchronous capture failure should still reach the caller after it registers the session.
+          queueMicrotask(() => onError(error));
+        }
+        return false;
+      }
+    }
+
+    return { started: open(), stop, reset: detector.reset };
+  }
+
+  function listen(opts) {
+    let held = opts.held, session, live = false, lastTeam, lastAt = 0;
+    let armed = false;
+    const labels = { es: ['rojo', 'verde'], ca: ['vermell', 'verd'], en: ['red', 'green'] };
+    let lang = opts.lang;
+    const notify = (state) => opts.onState?.(state);
+    function updateLive(next) {
+      if (live !== next) { live = next; opts.onLive?.(live); }
+      if (live) notify('listening');
+    }
+
+    function onSample(template) {
+      if (!live || held || opts.isQuiet?.()) return;
+      const team = KeywordSignal.classify(template, opts.model);
+      if (!team) return;
+      const cmd = { cmd: 'point', team };
+      const now = Date.now();
+      const text = (labels[lang] || labels.es)[teams.indexOf(team)];
+      if (team === lastTeam && now - lastAt < 1500) {
+        opts.onHeard?.({ text, cmd, outcome: 'dup' });
+        return;
+      }
+      lastAt = now;
+      lastTeam = team;
+      const outcome = opts.onCommand?.(cmd) || 'ok';
+      opts.onHeard?.({ text, cmd, outcome });
+    }
+
+    function start() {
+      if (session) return;
+      if (!ready(opts.model)) { notify('untrained'); return; }
+      const current = capture(opts.context, onSample, (error) => {
+        if (session !== current) return;
+        session = null;
+        armed = false;
+        updateLive(false);
+        const denied = ['NotAllowedError', 'SecurityError'].includes(error.name);
+        opts.onTrace?.(error.name === 'Error' ? error.message : error.name);
+        notify(denied ? 'denied' : 'error');
+      });
+      session = current;
+      current.started.then((ok) => {
+        if (!ok || session !== current) return;
+        armed = true;
+        updateLive(!held);
+      });
+    }
+
+    notify('paused');
+    start();
+    return {
+      pause() { held = true; session?.reset(); updateLive(false); notify('paused'); },
+      resume() {
+        if (!held) return;
+        held = false;
+        session?.reset();
+        if (armed) updateLive(true);
+      },
+      retry() { held = !!opts.isQuiet?.(); start(); },
+      stop() { session?.stop(); session = null; armed = false; updateLive(false); notify('off'); },
+      setLang(value) { lang = value; },
+    };
+  }
+
+  window.KeywordVoice = { supported, ready, trained, capture, listen, sampleCount };
+})();

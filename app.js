@@ -3,13 +3,13 @@
 // The shared parts run on the RV Labs kit (kit/, never edited here; docs/KIT.md in rvlabs-skeleton): languages, the footer
 // with the install button, What's new and the changelog, updates, backup (in Ajustes), costumes and secrets.
 (() => {
-  const VERSION = '0.19.5'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.20.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'padel-score';
   const STORE = 'padel-score'; // the storage prefix: every key is padel-score.<key>
   const NAME = 'Padel Score';
   const LANGS = ['es', 'ca', 'en'];
-  const KEY = { setup: `${STORE}.setup`, current: `${STORE}.current`, log: `${STORE}.log` };
+  const KEY = { setup: `${STORE}.setup`, current: `${STORE}.current`, log: `${STORE}.log`, keywords: `${STORE}.keywords` };
   Kit.config({ id: ID, name: NAME, version: VERSION, prefix: STORE });
 
   const TEXT = {
@@ -51,6 +51,22 @@
     voice: { es: 'Voz', ca: 'Veu', en: 'Voice' },
     talk: { es: 'Bolo canta el marcador', ca: 'En Bolo canta el marcador', en: 'Bolo calls the score' },
     listen: { es: 'Control por voz: di «rojo» o «verde»', ca: 'Control per veu: digues «vermell» o «verd»', en: 'Voice control: say “red” or “green”' },
+    voiceOn: { es: 'Control por voz', ca: 'Control per veu', en: 'Voice control' },
+    detector: { es: 'Detector de voz', ca: 'Detector de veu', en: 'Voice detector' },
+    detector1: { es: 'Detector 1 · Navegador', ca: 'Detector 1 · Navegador', en: 'Detector 1 · Browser' },
+    detector2: { es: 'Detector 2 · Palabras clave', ca: 'Detector 2 · Paraules clau', en: 'Detector 2 · Keyword spotting' },
+    keywordHelp: { es: 'Entrena cada color con la tablet en su sitio. Pulsa un color, vuelve a tu posición en 10 segundos y, tras el pitido, repite tu comando 4 veces con pausas. Prueba «punto rojo» y «punto verde» para reducir puntos accidentales. Usa los mismos comandos en el partido.', ca: 'Entrena cada color amb la tauleta al seu lloc. Prem un color, torna a la teva posició en 10 segons i, després del xiulet, repeteix l’ordre 4 vegades amb pauses. Prova «punt vermell» i «punt verd» per reduir punts accidentals. Fes servir les mateixes ordres durant el partit.', en: 'Train each color with the tablet in its match position. Tap a color, walk back for 10 seconds, then repeat your command 4 times after the beep, with pauses. Try “point red” and “point green” to reduce accidental points. Use the same commands during play.' },
+    keywordTrain: { es: 'Entrenar {color}', ca: 'Entrena {color}', en: 'Train {color}' },
+    keywordReady: { es: 'Listo', ca: 'A punt', en: 'Ready' },
+    keywordNeeded: { es: 'Entrena los dos colores en Ajustes para puntuar con el Detector 2.', ca: 'Entrena els dos colors a Ajustos per puntuar amb el Detector 2.', en: 'Train both colors in Settings to score with Detector 2.' },
+    keywordUnavailable: { es: 'El Detector 2 no está disponible en este navegador.', ca: 'El Detector 2 no està disponible en aquest navegador.', en: 'Detector 2 is unavailable in this browser.' },
+    keywordWait: { es: 'Prepárate', ca: 'Prepara’t', en: 'Get in position' },
+    keywordSpeak: { es: 'Di {color}', ca: 'Digues {color}', en: 'Say {color}' },
+    keywordRetry: { es: 'Faltan ejemplos. Vuelve a grabar este color y deja una pausa entre llamadas.', ca: 'Falten exemples. Torna a gravar aquest color i deixa una pausa entre crides.', en: 'Too few samples. Record this color again and pause between calls.' },
+    keywordError: { es: 'No se pudo usar el micrófono. Comprueba el permiso e inténtalo otra vez.', ca: 'No s’ha pogut fer servir el micròfon. Comprova el permís i torna-ho a provar.', en: 'Could not use the microphone. Check its permission and try again.' },
+    keywordSaveError: { es: 'No se pudieron guardar los ejemplos en esta tablet.', ca: 'No s’han pogut desar els exemples en aquesta tauleta.', en: 'Could not save your samples on this tablet.' },
+    keywordOpening: { es: 'Abriendo el micrófono…', ca: 'Obrint el micròfon…', en: 'Opening the microphone…' },
+    keywordCancel: { es: 'Cancelar grabación', ca: 'Cancel·la la gravació', en: 'Cancel recording' },
     strict: { es: 'Modo estricto: solo «punto rojo» / «punto verde»', ca: 'Mode estricte: només «punt vermell» / «punt verd»', en: 'Strict: only “point red” / “point green”' },
     voiceHelp: { es: 'También: «deshacer», «marcador», «pausa». Funciona en Chrome con conexión. El micro se pausa mientras Bolo habla.', ca: 'També: «desfés», «marcador», «pausa». Funciona a Chrome amb connexió. El micro es pausa mentre en Bolo parla.', en: 'Also: “undo”, “score”, “pause”. Works in Chrome with a connection. The mic pauses while Bolo talks.' },
     noVoice: { es: 'Este navegador no reconoce la voz. Usa Chrome para el control por voz.', ca: 'Aquest navegador no reconeix la veu. Fes servir Chrome per al control per veu.', en: 'This browser has no speech recognition. Use Chrome for voice control.' },
@@ -106,7 +122,7 @@
 
   const DEFAULT_SETUP = {
     mode: 'doubles', names: { red: ['', ''], blue: ['', ''] }, deuce: 'golden', superTiebreak: true,
-    timeLimit: 0, firstServe: 'red', firstPlayer: { red: 0, blue: 0 }, muted: false, voiceInput: true, strict: false,
+    timeLimit: 0, firstServe: 'red', firstPlayer: { red: 0, blue: 0 }, muted: false, voiceInput: true, strict: false, voiceDetector: '1',
     sport: 'padel', ppMode: 'singles', ppBestOf: 3, // ping pong keeps its own format, so switching sport loses nothing
   };
   const SPORT_ICON = { padel: '🎾', pingpong: '🏓' };
@@ -141,15 +157,21 @@
   const view = $('view'), matchEl = $('match'), foot = $('foot');
   let lines = {};
   let news = Kit.news.create({ items: [], store: kitStore }); // What's new: filled once data/news.json is in
-  let match = null, heroTimer = null;
+  let match = null, heroTimer = null, cancelTraining = null;
   const Fx = window.Fx;
 
   const loadSetup = () => {
     const s = { ...DEFAULT_SETUP, ...readJSON(KEY.setup, {}) };
+    s.voiceDetector = s.voiceDetector === '2' ? '2' : '1';
     s.names = { red: [...(s.names?.red || ['', '']), '', ''].slice(0, 2), blue: [...(s.names?.blue || ['', '']), '', ''].slice(0, 2) };
     s.firstPlayer = { red: 0, blue: 0, ...(s.firstPlayer || {}) };
     return s;
   };
+  const keywordModel = () => {
+    const saved = readJSON(KEY.keywords, {});
+    return { red: saved.red, blue: saved.blue };
+  };
+  const voiceSupported = (s) => s.voiceDetector === '2' ? KeywordVoice.supported() : Voice.supported();
   const current = () => { const c = readJSON(KEY.current, null); return c && c.state && !c.state.finished ? c : null; };
   const readLog = () => readJSON(KEY.log, []);
   const dateFmt = (ms) => new Intl.DateTimeFormat({ es: 'es-ES', ca: 'ca-ES', en: 'en-GB' }[lang], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
@@ -276,7 +298,7 @@
   function renderSetup() {
     const s = loadSetup();
     applySport(s.sport);
-    const voiceOk = !!window.Voice?.supported();
+    const voiceOk = voiceSupported(s);
     const nameInputs = (team) => [0, 1].map((i) => `<input class="name n-${team}${i ? ' p2' : ''}" name="${team}${i}" maxlength="18" autocomplete="off"
       placeholder="${esc(t(TEXT.player))} ${i + 1}" value="${esc(s.names[team][i] || '')}">`).join('');
     // "Who serves first in the team" only matters, and only shows, when both names of that team are filled in.
@@ -295,6 +317,7 @@
           ${seg('serve', s.firstServe, [['red', `🔴 ${esc(t(TEXT.red))}`], ['blue', `🔵 ${esc(t(TEXT.blue))}`], ['random', `🎲 ${esc(t(TEXT.draw))}`]])}
           ${firstOf('red')}${firstOf('blue')}</fieldset>
         <a class="rules" href="#/settings"><span>${esc(rulesSummary(s, voiceOk))}</span><b>⚙️ ${esc(t(TEXT.change))}</b></a>
+        ${s.voiceInput && s.voiceDetector === '2' && !KeywordVoice.ready(keywordModel()) ? `<p class="help">${esc(t(voiceOk ? TEXT.keywordNeeded : TEXT.keywordUnavailable))}</p>` : ''}
         <button class="btn go big" type="submit">${SPORT_ICON[s.sport]} ${esc(t(TEXT.start))}</button>
       </form>`;
     const form = $('setupForm');
@@ -344,7 +367,8 @@
     const s = loadSetup();
     applySport(s.sport);
     const pp = isPP(s);
-    const voiceOk = !!window.Voice?.supported();
+    const browserVoice = Voice.supported();
+    const keywordVoice = KeywordVoice.supported();
     view.innerHTML = `
       <a class="back" href="#/">${esc(t(TEXT.back))}</a>
       <form class="card setup" id="settingsForm">
@@ -370,12 +394,28 @@
         <fieldset><legend>${esc(t(TEXT.voice))}</legend>
           <label class="check"><input type="checkbox" name="talk"${s.muted ? '' : ' checked'}> ${esc(t(TEXT.talk))}</label>
           ${window.Kit?.speech ? '<div class="voice-pick" id="voicePick"></div>' : ''}
-          ${voiceOk ? `<label class="check"><input type="checkbox" name="listen"${s.voiceInput ? ' checked' : ''}> ${esc(t(TEXT.listen))}</label>
-          <label class="check sub"><input type="checkbox" name="strict"${s.strict ? ' checked' : ''}> ${esc(t(TEXT.strict))}</label>
-          <p class="help">${esc(t(TEXT.voiceHelp))}</p>
-          <button class="btn small" id="micTest" type="button">🎙 ${esc(t(TEXT.micTest))}</button>
-          <p class="help">${esc(t(TEXT.micTestHelp))}</p>
-          <div class="mictest" id="micResult" aria-live="polite" hidden></div>` : `<p class="help">${esc(t(TEXT.noVoice))}</p>`}
+          <label class="check"><input type="checkbox" name="listen"${s.voiceInput ? ' checked' : ''}> ${esc(t(TEXT.voiceOn))}</label>
+          <fieldset><legend>${esc(t(TEXT.detector))}</legend>
+            ${seg('voiceDetector', s.voiceDetector, [['1', esc(t(TEXT.detector1))], ['2', esc(t(TEXT.detector2))]])}
+          </fieldset>
+          <fieldset id="detectorOne"${s.voiceDetector === '1' ? '' : ' hidden'}>
+            ${browserVoice ? `<p class="help">${esc(t(TEXT.listen))}</p>
+            <label class="check sub"><input type="checkbox" name="strict"${s.strict ? ' checked' : ''}> ${esc(t(TEXT.strict))}</label>
+            <p class="help">${esc(t(TEXT.voiceHelp))}</p>
+            <button class="btn small" id="micTest" type="button">🎙 ${esc(t(TEXT.micTest))}</button>
+            <p class="help">${esc(t(TEXT.micTestHelp))}</p>
+            <div class="mictest" id="micResult" aria-live="polite" hidden></div>` : `<p class="help">${esc(t(TEXT.noVoice))}</p>`}
+          </fieldset>
+          <fieldset id="detectorTwo"${s.voiceDetector === '2' ? '' : ' hidden'}>
+            ${keywordVoice ? `<p class="help">${esc(t(TEXT.keywordHelp))}</p>
+            <div class="row">
+              <button class="btn small" type="button" data-train="red"></button>
+              <button class="btn small" type="button" data-train="blue"></button>
+            </div>
+            <div class="mictest" id="keywordStatus" aria-live="polite" hidden></div>
+            <button class="btn small" id="keywordCancel" type="button" hidden>${esc(t(TEXT.keywordCancel))}</button>`
+            : `<p class="help">${esc(t(TEXT.keywordUnavailable))}</p>`}
+          </fieldset>
         </fieldset>
         <fieldset><legend>${esc(t(TEXT.remoteLegend))}</legend>
           <label class="check"><input type="checkbox" name="remote"${s.remote ? ' checked' : ''}> ⌚ ${esc(t(TEXT.remote))}</label>
@@ -388,17 +428,98 @@
     const form = $('settingsForm');
     form.addEventListener('change', () => {
       const f = new FormData(form);
-      const shared = { muted: !f.get('talk'), strict: !!f.get('strict'), remote: !!f.get('remote'), swapSides: !!f.get('swapSides') };
+      const shared = { muted: !f.get('talk'), remote: !!f.get('remote'), swapSides: !!f.get('swapSides'),
+        voiceInput: !!f.get('listen'), voiceDetector: f.get('voiceDetector') };
+      if (browserVoice) shared.strict = !!f.get('strict');
       const next = pp ? { ...loadSetup(), ...shared, ppMode: f.get('mode'), ppBestOf: Number(f.get('bestOf')) || 3 }
         : { ...loadSetup(), ...shared, mode: f.get('mode'), deuce: f.get('deuce'), superTiebreak: f.get('stb') === '1', timeLimit: Number(f.get('time')) || 0 };
-      if (voiceOk) next.voiceInput = !!f.get('listen');
       store.set(KEY.setup, JSON.stringify(next));
+      $('detectorOne').hidden = next.voiceDetector !== '1';
+      $('detectorTwo').hidden = next.voiceDetector !== '2';
+      if (next.voiceDetector !== '2') cancelTraining?.();
       $('savedNote').textContent = `✓ ${t(TEXT.saved)}`;
     });
     $('micTest')?.addEventListener('click', (e) => micTest(e.currentTarget));
+    if (keywordVoice) setupKeywordTraining();
     // Which of the phone's voices reads what has no recording (Catalan, English, players' names). kit/speech.js draws it.
     const pick = $('voicePick');
     if (pick) { window.Kit.speech.section(pick); pick.addEventListener('change', (e) => e.stopPropagation()); }
+  }
+
+  function setupKeywordTraining() {
+    const status = $('keywordStatus'), cancel = $('keywordCancel');
+    const buttons = [...$('detectorTwo').querySelectorAll('[data-train]')];
+    const model = keywordModel();
+    const required = KeywordVoice.sampleCount;
+    const paint = () => {
+      for (const button of buttons) {
+        const team = button.dataset.train;
+        const label = t(TEXT.keywordTrain).replace('{color}', t(TEXT[team]));
+        button.textContent = KeywordVoice.trained(model[team]) ? `${label} · ${t(TEXT.keywordReady)}` : label;
+      }
+    };
+    const show = (message) => { status.textContent = message; status.hidden = !message; };
+    paint();
+    cancel.addEventListener('click', () => cancelTraining?.());
+    for (const button of buttons) button.addEventListener('click', async () => {
+      const team = button.dataset.train;
+      const color = t(TEXT[team]);
+      const samples = [];
+      let session, timer, cue, collecting = false, ended = false;
+      function finish(message = '') {
+        if (ended) return;
+        ended = true;
+        clearInterval(timer);
+        if (cue) { try { cue.stop(); } catch { /* cue already stopped */ } }
+        session?.stop();
+        cancelTraining = null;
+        cancel.hidden = true;
+        buttons.forEach((b) => { b.disabled = false; });
+        show(message);
+      }
+
+      cancelTraining = finish;
+      buttons.forEach((b) => { b.disabled = true; });
+      cancel.hidden = false;
+      show(t(TEXT.keywordOpening));
+      const context = Match.audio();
+      if (!context?.audioWorklet) { finish(t(TEXT.keywordUnavailable)); return; }
+      context.resume().catch(() => {});
+      const say = () => show(`${t(TEXT.keywordSpeak).replace('{color}', color)} · ${samples.length}/${required}`);
+      session = KeywordVoice.capture(context, (template) => {
+        if (!collecting) return;
+        samples.push(template);
+        say();
+        if (samples.length < required) return;
+        const saved = { ...keywordModel(), [team]: samples };
+        const json = JSON.stringify(saved);
+        store.set(KEY.keywords, json);
+        if (store.get(KEY.keywords) !== json) { finish(t(TEXT.keywordSaveError)); return; }
+        Object.assign(model, saved);
+        paint();
+        finish(t(TEXT.keywordReady));
+      }, () => finish(t(TEXT.keywordError)));
+      if (!await session.started || ended) return;
+
+      const start = Date.now() + 10000;
+      show(`${t(TEXT.keywordWait)} · 10`);
+      timer = setInterval(() => {
+        const remaining = start - Date.now();
+        if (remaining > 0) { show(`${t(TEXT.keywordWait)} · ${Math.ceil(remaining / 1000)}`); return; }
+        if (!cue) {
+          cue = context.createOscillator();
+          const gain = context.createGain();
+          gain.gain.value = 0.18;
+          cue.frequency.value = 740;
+          cue.connect(gain).connect(context.destination);
+          cue.onended = () => { cue.disconnect(); gain.disconnect(); };
+          cue.start(); cue.stop(context.currentTime + 0.15);
+          say();
+        }
+        if (!collecting && remaining <= -400) { session.reset(); collecting = true; }
+        if (remaining <= -20000) finish(t(TEXT.keywordRetry));
+      }, 200);
+    });
   }
 
   // Mic check (Ajustes): permission state before, the permission request (inside the tap, so Chrome can show its
@@ -455,8 +576,9 @@
     applySport(m.setup?.sport);
     document.body.classList.add('playing');
     matchEl.hidden = false;
+    m.setup.voiceDetector = loadSetup().voiceDetector;
     match = Match.open(matchEl, {
-      match: m, store, getLang: () => lang, lines,
+      match: m, store, getLang: () => lang, lines, keywordModel: keywordModel(),
       onFinish: (done) => { logMatch(done); match = null; location.hash = '#/'; },
       onExit: () => { match = null; location.hash = '#/'; },
     });
@@ -516,6 +638,7 @@
   }
 
   function route() {
+    cancelTraining?.();
     const r = location.hash.replace(/^#\/?/, '');
     if (r === 'match') { if (!match) openMatch(); return; }
     setupDirty = false;

@@ -1,5 +1,16 @@
 [
   {
+    "id": 17,
+    "version": "0.20.0",
+    "date": "2026-12-08",
+    "emoji": "🎙️",
+    "text": {
+      "es": "En Ajustes puedes elegir el Detector 2. Enséñame cómo cantáis los dos colores desde la pista.",
+      "ca": "A Ajustos pots triar el Detector 2. Ensenya’m com canteu els dos colors des de la pista.",
+      "en": "Choose Detector 2 in Settings and teach me how you call both colors from the court."
+    }
+  },
+  {
     "id": 16,
     "version": "0.19.3",
     "date": "2026-12-07",

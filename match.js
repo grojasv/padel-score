@@ -39,6 +39,8 @@
     player: { es: 'Jugador', ca: 'Jugador', en: 'Player' },
     micDenied: { es: 'Sin permiso de micrófono', ca: 'Sense permís de micròfon', en: 'No microphone permission' },
     micError: { es: 'Micro sin conexión. Toca para reintentar', ca: 'Micro sense connexió. Toca per reintentar', en: 'Mic offline. Tap to retry' },
+    keywordError: { es: 'Error del micrófono. Toca para reintentar', ca: 'Error del micròfon. Toca per reintentar', en: 'Mic error. Tap to retry' },
+    keywordUntrained: { es: 'Entrena los dos colores en Ajustes', ca: 'Entrena els dos colors a Ajustos', en: 'Train both colors in Settings' },
     sets: { es: 'Sets', ca: 'Sets', en: 'Sets' },
     heard: { es: 'Lo que oyó Bolo', ca: 'El que va sentir en Bolo', en: 'What Bolo heard' },
     heardKey: { es: '✅ hecho · 🔇 ignorado, Bolo hablaba · ↺ repetido · ❔ sin orden · ⚠️ error · 👆 toque', ca: '✅ fet · 🔇 ignorat, en Bolo parlava · ↺ repetit · ❔ sense ordre · ⚠️ error · 👆 toc', en: '✅ done · 🔇 ignored, Bolo was talking · ↺ repeat · ❔ no command · ⚠️ error · 👆 tap' },
@@ -251,6 +253,8 @@
     const t = (o) => (o && (o[getLang()] ?? o.es)) || '';
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     let m = opts.match; // { setup, state, stack, startedAt, pausedMs, pausedAt, warned: [] }
+    const useKeywords = m.setup.voiceDetector === '2';
+    const voice = useKeywords ? KeywordVoice : Voice;
     const Scoring = engine(m.setup);
     const pp = m.setup.sport === 'pingpong';
     Bolo.sport = pp ? 'pingpong' : 'padel';
@@ -676,14 +680,15 @@
       if ((s === 'denied') !== (was === 'denied')) render(); // show or hide the "mic blocked" help
     }
     function startListening() {
-      if (!m.setup.voiceInput || m.micOff || !window.Voice?.supported() || listener || starting || m.state.finished) return;
+      if (!m.setup.voiceInput || m.micOff || !voice.supported() || listener || starting || m.state.finished) return;
       starting = true;
       (micReady || Promise.resolve('unknown')).then((perm) => {
         starting = false;
         if (perm.startsWith('error')) heard({ text: `mic ${perm}`, cmd: null, out: 'error' });
         if (perm === 'denied') { setMic('denied'); return; }
         if (closed || listener || m.micOff || m.state.finished || m.pausedAt) return;
-        listener = Voice.listen({
+        listener = voice.listen({
+          model: opts.keywordModel, context: useKeywords ? audioCtx() : null,
           // Bolo is mid-sentence: start held, so the first recognizer starts after him (not started and aborted).
           held: talking || (!!Speech?.talking && !m.setup.muted),
           onTrace: (text) => heard({ text, cmd: null, out: 'error' }),
@@ -703,7 +708,7 @@
     // The 🎙 button turns voice control on and off for this match. A blocked mic is always a "turn on" (askMic is
     // inside the tap, so Chrome can show its prompt), and turning on always starts a fresh recognizer.
     function toggleMic(forceOn) {
-      const on = forceOn || m.micOff || !m.setup.voiceInput || micState === 'denied' || micState === 'off';
+      const on = forceOn || m.micOff || !m.setup.voiceInput || micState === 'denied' || micState === 'off' || (useKeywords && micState === 'error');
       if (!on) {
         m.micOff = true; save();
         listener?.stop(); listener = null; setMic('off');
@@ -712,13 +717,15 @@
       }
       m.micOff = false; m.setup.voiceInput = true; save();
       heard({ tap: 'micOnTap' });
+      if (useKeywords) audioCtx()?.resume().catch(() => {});
       askMic().then(() => (listener ? listener.retry() : startListening()));
       render();
     }
     // The dot: 'off' (slashed) only when the player turned voice off; a mic that is still starting shows as paused.
     const micShown = () => (m.micOff || !m.setup.voiceInput ? 'off' : micState === 'off' ? 'paused' : micState);
     const micTitle = () => (m.micOff || !m.setup.voiceInput ? t(TEXT.micIsOff) : micState === 'denied' ? t(TEXT.micDenied)
-      : micState === 'error' ? t(TEXT.micError) : t(TEXT.micIsOn));
+      : micState === 'untrained' ? t(TEXT.keywordUntrained)
+      : micState === 'error' ? t(useKeywords ? TEXT.keywordError : TEXT.micError) : t(TEXT.micIsOn));
 
     // ---------- render ----------
     function teamHalf(team) {
@@ -812,7 +819,7 @@
           <div class="centre">
             <div class="c-top">
               <span class="m-clock${lim ? ' limit' : ''}${fmt(lim ? lim - elapsed() : elapsed()).length > 5 ? ' long' : ''}">${lim ? fmt(lim - elapsed()) : fmt(elapsed())}</span>
-              ${window.Voice?.supported() ? `<button class="mic" data-act="mic" data-state="${micShown()}" title="${esc(micTitle())}" type="button" aria-label="${esc(micTitle())}" aria-pressed="${m.micOff || !m.setup.voiceInput ? 'false' : 'true'}">${icon('mic')}</button>` : ''}
+              ${voice.supported() ? `<button class="mic" data-act="mic" data-state="${micShown()}" title="${esc(micTitle())}" type="button" aria-label="${esc(micTitle())}" aria-pressed="${m.micOff || !m.setup.voiceInput ? 'false' : 'true'}">${icon('mic')}</button>` : ''}
             </div>
             ${setsTable()}
             <div class="m-badge">${esc(badge())}</div>

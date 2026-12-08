@@ -2,6 +2,11 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.20.0] - 2026-12-08
+### Added
+- Settings offer two voice detectors. Detector 1 uses the browser recognizer. Detector 2 learns both scoring calls from examples recorded on court and runs locally on the tablet.
+- Service worker cache `padel-score-0.20.0`.
+
 ## [0.19.5] - 2026-12-07
 ### Fixed
 - The app's name in the top bar takes a tap of 44 × 44 (the kit's `kit-tap`, kit 1.6.1); nothing drawn or moved.
