@@ -3,9 +3,12 @@
   'use strict';
 
   const teams = ['red', 'blue'];
-  const sampleCount = 4;
+  const playerCount = 4;
+  const samplesPerPlayer = 2;
+  const sampleCount = playerCount * samplesPerPlayer;
   const supported = () => !!(navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode);
-  const trained = (samples) => Array.isArray(samples) && samples.length === sampleCount &&
+  // Four samples were enough for recordings made with Detector 2 in v0.20.0.
+  const trained = (samples) => Array.isArray(samples) && (samples.length === 4 || samples.length === sampleCount) &&
     samples.every(KeywordSignal.validTemplate);
   const ready = (model) => teams.every((team) => trained(model?.[team]));
 
@@ -126,5 +129,5 @@
     };
   }
 
-  window.KeywordVoice = { supported, ready, trained, capture, listen, sampleCount };
+  window.KeywordVoice = { supported, ready, trained, capture, listen, sampleCount, playerCount, samplesPerPlayer };
 })();

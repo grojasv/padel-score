@@ -3,7 +3,7 @@
 // The shared parts run on the RV Labs kit (kit/, never edited here; docs/KIT.md in rvlabs-skeleton): languages, the footer
 // with the install button, What's new and the changelog, updates, backup (in Ajustes), costumes and secrets.
 (() => {
-  const VERSION = '0.20.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.20.1'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'padel-score';
   const STORE = 'padel-score'; // the storage prefix: every key is padel-score.<key>
@@ -55,13 +55,20 @@
     detector: { es: 'Detector de voz', ca: 'Detector de veu', en: 'Voice detector' },
     detector1: { es: 'Detector 1 · Navegador', ca: 'Detector 1 · Navegador', en: 'Detector 1 · Browser' },
     detector2: { es: 'Detector 2 · Palabras clave', ca: 'Detector 2 · Paraules clau', en: 'Detector 2 · Keyword spotting' },
-    keywordHelp: { es: 'Entrena cada color con la tablet en su sitio. Pulsa un color, vuelve a tu posición en 10 segundos y, tras el pitido, repite tu comando 4 veces con pausas. Prueba «punto rojo» y «punto verde» para reducir puntos accidentales. Usa los mismos comandos en el partido.', ca: 'Entrena cada color amb la tauleta al seu lloc. Prem un color, torna a la teva posició en 10 segons i, després del xiulet, repeteix l’ordre 4 vegades amb pauses. Prova «punt vermell» i «punt verd» per reduir punts accidentals. Fes servir les mateixes ordres durant el partit.', en: 'Train each color with the tablet in its match position. Tap a color, walk back for 10 seconds, then repeat your command 4 times after the beep, with pauses. Try “point red” and “point green” to reduce accidental points. Use the same commands during play.' },
+    keywordHeading: { es: 'Entrenad las cuatro voces', ca: 'Entreneu les quatre veus', en: 'Train all four voices' },
+    keywordOrder: { es: 'Dejad la tablet en la red y elegid el orden de los jugadores.', ca: 'Deixeu la tauleta a la xarxa i trieu l’ordre dels jugadors.', en: 'Leave the tablet on the net and pick a player order.' },
+    keywordHelp: { es: 'Elegid un color. Cada pitido indica el turno del siguiente jugador. Decid el comando dos veces, con una pausa.', ca: 'Trieu un color. Cada xiulet indica el torn del següent jugador. Digueu l’ordre dues vegades, amb una pausa.', en: 'Pick a color. Each beep cues the next player. Say the command twice, with a pause.' },
+    keywordRepeat: { es: 'Repetid el entrenamiento con el otro color.', ca: 'Repetiu l’entrenament amb l’altre color.', en: 'Repeat for the other color.' },
     keywordTrain: { es: 'Entrenar {color}', ca: 'Entrena {color}', en: 'Train {color}' },
     keywordReady: { es: 'Listo', ca: 'A punt', en: 'Ready' },
+    keywordFour: { es: '4 voces', ca: '4 veus', en: '4 voices' },
     keywordNeeded: { es: 'Entrena los dos colores en Ajustes para puntuar con el Detector 2.', ca: 'Entrena els dos colors a Ajustos per puntuar amb el Detector 2.', en: 'Train both colors in Settings to score with Detector 2.' },
     keywordUnavailable: { es: 'El Detector 2 no está disponible en este navegador.', ca: 'El Detector 2 no està disponible en aquest navegador.', en: 'Detector 2 is unavailable in this browser.' },
     keywordWait: { es: 'Prepárate', ca: 'Prepara’t', en: 'Get in position' },
-    keywordSpeak: { es: 'Di {color}', ca: 'Digues {color}', en: 'Say {color}' },
+    keywordPlayer: { es: 'Jugador {n} de {total}', ca: 'Jugador {n} de {total}', en: 'Player {n} of {total}' },
+    keywordSpeak: { es: 'Di tu comando para {color}', ca: 'Digues la teva ordre per a {color}', en: 'Say your {color} command' },
+    keywordExample: { es: 'Prueba «punto {color}».', ca: 'Prova «punt {color}».', en: 'Try “point {color}”.' },
+    keywordProgress: { es: '{n} de {total} llamadas oídas', ca: '{n} de {total} crides oïdes', en: '{n} of {total} calls heard' },
     keywordRetry: { es: 'Faltan ejemplos. Vuelve a grabar este color y deja una pausa entre llamadas.', ca: 'Falten exemples. Torna a gravar aquest color i deixa una pausa entre crides.', en: 'Too few samples. Record this color again and pause between calls.' },
     keywordError: { es: 'No se pudo usar el micrófono. Comprueba el permiso e inténtalo otra vez.', ca: 'No s’ha pogut fer servir el micròfon. Comprova el permís i torna-ho a provar.', en: 'Could not use the microphone. Check its permission and try again.' },
     keywordSaveError: { es: 'No se pudieron guardar los ejemplos en esta tablet.', ca: 'No s’han pogut desar els exemples en aquesta tauleta.', en: 'Could not save your samples on this tablet.' },
@@ -407,13 +414,31 @@
             <div class="mictest" id="micResult" aria-live="polite" hidden></div>` : `<p class="help">${esc(t(TEXT.noVoice))}</p>`}
           </fieldset>
           <fieldset id="detectorTwo"${s.voiceDetector === '2' ? '' : ' hidden'}>
-            ${keywordVoice ? `<p class="help">${esc(t(TEXT.keywordHelp))}</p>
-            <div class="row">
-              <button class="btn small" type="button" data-train="red"></button>
-              <button class="btn small" type="button" data-train="blue"></button>
-            </div>
-            <div class="mictest" id="keywordStatus" aria-live="polite" hidden></div>
-            <button class="btn small" id="keywordCancel" type="button" hidden>${esc(t(TEXT.keywordCancel))}</button>`
+            ${keywordVoice ? `<section class="keyword-card">
+              <h3>${esc(t(TEXT.keywordHeading))}</h3>
+              <ol>
+                <li>${esc(t(TEXT.keywordOrder))}</li>
+                <li>${esc(t(TEXT.keywordHelp))}</li>
+                <li>${esc(t(TEXT.keywordRepeat))}</li>
+              </ol>
+              <div class="keyword-actions">
+                <button class="btn" type="button" data-train="red"></button>
+                <button class="btn" type="button" data-train="blue"></button>
+              </div>
+              <p class="help" id="keywordStatus" role="status" hidden></p>
+            </section>
+            <dialog class="keyword-dialog" id="keywordDialog" aria-labelledby="keywordPrompt" aria-describedby="keywordDetail">
+              <div class="keyword-stage">
+                <ol class="keyword-players" id="keywordPlayers" aria-label="${esc(t(TEXT.keywordHeading))}"></ol>
+                <div class="keyword-live" aria-live="polite" aria-atomic="true">
+                  <p class="keyword-turn" id="keywordTurn"></p>
+                  <h3 id="keywordPrompt"></h3>
+                  <p id="keywordDetail"></p>
+                  <p class="keyword-progress" id="keywordProgress" hidden></p>
+                </div>
+                <button class="btn small ghost" id="keywordCancel" type="button">${esc(t(TEXT.keywordCancel))}</button>
+              </div>
+            </dialog>`
             : `<p class="help">${esc(t(TEXT.keywordUnavailable))}</p>`}
           </fieldset>
         </fieldset>
@@ -448,49 +473,122 @@
 
   function setupKeywordTraining() {
     const status = $('keywordStatus'), cancel = $('keywordCancel');
+    const dialog = $('keywordDialog'), players = $('keywordPlayers');
+    const turnLabel = $('keywordTurn'), prompt = $('keywordPrompt'), detail = $('keywordDetail');
+    const progressLabel = $('keywordProgress');
     const buttons = [...$('detectorTwo').querySelectorAll('[data-train]')];
     const model = keywordModel();
-    const required = KeywordVoice.sampleCount;
+    const { sampleCount, playerCount, samplesPerPlayer } = KeywordVoice;
     const paint = () => {
       for (const button of buttons) {
         const team = button.dataset.train;
         const label = t(TEXT.keywordTrain).replace('{color}', t(TEXT[team]));
-        button.textContent = KeywordVoice.trained(model[team]) ? `${label} · ${t(TEXT.keywordReady)}` : label;
+        const samples = model[team];
+        const trained = KeywordVoice.trained(samples);
+        const summary = trained ? t(samples.length === sampleCount ? TEXT.keywordFour : TEXT.keywordReady) : '';
+        button.textContent = summary ? `${label} · ${summary}` : label;
       }
     };
     const show = (message) => { status.textContent = message; status.hidden = !message; };
     paint();
     cancel.addEventListener('click', () => cancelTraining?.());
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      cancelTraining?.();
+    });
     for (const button of buttons) button.addEventListener('click', async () => {
       const team = button.dataset.train;
       const color = t(TEXT[team]);
       const samples = [];
-      let session, timer, cue, collecting = false, ended = false;
+      let session, timer, countdown, cue, collecting = false, ended = false;
+      let player = 1, calls = 0;
       function finish(message = '') {
         if (ended) return;
         ended = true;
-        clearInterval(timer);
+        clearTimeout(timer);
+        clearInterval(countdown);
         if (cue) { try { cue.stop(); } catch { /* cue already stopped */ } }
         session?.stop();
         cancelTraining = null;
-        cancel.hidden = true;
         buttons.forEach((b) => { b.disabled = false; });
+        if (dialog.open) dialog.close();
         show(message);
       }
 
       cancelTraining = finish;
       buttons.forEach((b) => { b.disabled = true; });
-      cancel.hidden = false;
-      show(t(TEXT.keywordOpening));
+      show('');
+      dialog.dataset.team = team;
+      players.replaceChildren();
+      for (let number = 1; number <= playerCount; number++) {
+        const step = document.createElement('li');
+        step.textContent = number;
+        players.append(step);
+      }
+      turnLabel.textContent = color;
+      prompt.textContent = t(TEXT.keywordOpening);
+      detail.textContent = '';
+      progressLabel.hidden = true;
+      dialog.showModal();
       const context = Match.audio();
       if (!context?.audioWorklet) { finish(t(TEXT.keywordUnavailable)); return; }
       context.resume().catch(() => {});
-      const say = () => show(`${t(TEXT.keywordSpeak).replace('{color}', color)} · ${samples.length}/${required}`);
+      const turn = () => t(TEXT.keywordPlayer).replace('{n}', player).replace('{total}', playerCount);
+      const say = () => {
+        prompt.textContent = t(TEXT.keywordSpeak).replace('{color}', color.toLocaleLowerCase());
+        detail.textContent = t(TEXT.keywordExample).replace('{color}', color.toLocaleLowerCase());
+        progressLabel.textContent = t(TEXT.keywordProgress).replace('{n}', calls).replace('{total}', samplesPerPlayer);
+        progressLabel.hidden = false;
+      };
+      function nextTurn(delay) {
+        collecting = false;
+        turnLabel.textContent = turn();
+        [...players.children].forEach((step, index) => {
+          step.dataset.state = index + 1 < player ? 'done' : index + 1 === player ? 'active' : 'waiting';
+          if (index + 1 === player) step.setAttribute('aria-current', 'step');
+          else step.removeAttribute('aria-current');
+        });
+        const start = Date.now() + delay;
+        prompt.textContent = t(TEXT.keywordWait);
+        progressLabel.hidden = true;
+        const wait = () => {
+          const seconds = `${Math.max(1, Math.ceil((start - Date.now()) / 1000))} s`;
+          if (detail.textContent !== seconds) detail.textContent = seconds;
+        };
+        wait();
+        countdown = setInterval(wait, 200);
+        timer = setTimeout(() => {
+          clearInterval(countdown);
+          const tone = context.createOscillator();
+          cue = tone;
+          const gain = context.createGain();
+          gain.gain.value = 0.18;
+          tone.frequency.value = 740;
+          tone.connect(gain).connect(context.destination);
+          tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+          tone.start(); tone.stop(context.currentTime + 0.15);
+          timer = setTimeout(() => {
+            session.reset();
+            collecting = true;
+            say();
+            timer = setTimeout(() => finish(t(TEXT.keywordRetry)), 20000);
+          }, 300);
+        }, delay);
+      }
+
       session = KeywordVoice.capture(context, (template) => {
         if (!collecting) return;
         samples.push(template);
+        calls++;
         say();
-        if (samples.length < required) return;
+        if (calls < samplesPerPlayer) return;
+        clearTimeout(timer);
+        if (player < playerCount) {
+          player++;
+          calls = 0;
+          nextTurn(1500);
+          return;
+        }
         const saved = { ...keywordModel(), [team]: samples };
         const json = JSON.stringify(saved);
         store.set(KEY.keywords, json);
@@ -500,25 +598,7 @@
         finish(t(TEXT.keywordReady));
       }, () => finish(t(TEXT.keywordError)));
       if (!await session.started || ended) return;
-
-      const start = Date.now() + 10000;
-      show(`${t(TEXT.keywordWait)} · 10`);
-      timer = setInterval(() => {
-        const remaining = start - Date.now();
-        if (remaining > 0) { show(`${t(TEXT.keywordWait)} · ${Math.ceil(remaining / 1000)}`); return; }
-        if (!cue) {
-          cue = context.createOscillator();
-          const gain = context.createGain();
-          gain.gain.value = 0.18;
-          cue.frequency.value = 740;
-          cue.connect(gain).connect(context.destination);
-          cue.onended = () => { cue.disconnect(); gain.disconnect(); };
-          cue.start(); cue.stop(context.currentTime + 0.15);
-          say();
-        }
-        if (!collecting && remaining <= -400) { session.reset(); collecting = true; }
-        if (remaining <= -20000) finish(t(TEXT.keywordRetry));
-      }, 200);
+      nextTurn(10000);
     });
   }
 

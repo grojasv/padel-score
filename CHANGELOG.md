@@ -2,6 +2,10 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.20.1] - 2026-12-08
+### Changed
+- Detector 2 guides four players through training and saves two examples per player for each color. Existing training still works.
+
 ## [0.20.0] - 2026-12-08
 ### Added
 - Settings offer two voice detectors. Detector 1 uses the browser recognizer. Detector 2 learns both scoring calls from examples recorded on court and runs locally on the tablet.

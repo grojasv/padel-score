@@ -117,7 +117,7 @@ Everything below is remembered between matches.
   Not recorded: the end-of-match summary (every set in one sentence), players' names, Catalan and English. Ajustes → Voz picks the phone's voice.
 
 ## Voice in (`voice.js`)
-- Settings offer Detector 1 (browser speech recognition, the default) and Detector 2 (local keyword spotting). Detector 2 uses the tablet microphone and four examples per color. Train both colors from the court with the tablet in its match position. It scores points with the trained calls. Detector 1 also handles spoken undo, score and pause.
+- Settings offer Detector 1 (browser speech recognition, the default) and Detector 2 (local keyword spotting). Detector 2 uses the tablet microphone and learns two examples per player from all four players for each color. Train both colors from the court with the tablet in its match position. It scores points with the trained calls. Detector 1 also handles spoken undo, score and pause.
 - Detector 2 saves acoustic templates on the tablet and matches short sounds against them. The detector selection applies when a match opens, including a resumed match.
 - Detector 1 uses Web Speech `SpeechRecognition` / `webkitSpeechRecognition`, `continuous` + `interimResults`, in the language of the UI.
 - **Commands** (ES / CA / EN). A point needs the colour word alone, or with "punto"/"punt"/"point":

@@ -554,7 +554,27 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 #setupForm .name { padding: 9px 10px; }
 
 .mictest[hidden] { display: none; }
-#detectorOne[hidden], #detectorTwo[hidden], #keywordCancel[hidden] { display: none; }
+#detectorOne[hidden], #detectorTwo[hidden] { display: none; }
+.keyword-card { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
+.keyword-card h3, .keyword-stage h3, .keyword-stage p { margin: 0; }
+.keyword-card ol { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 8px; }
+.keyword-card li::marker { font-weight: 800; }
+.keyword-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.keyword-actions .btn { flex: 1 1 135px; border-inline-start: 5px solid var(--keyword-team); }
+[data-train="red"], .keyword-dialog[data-team="red"] { --keyword-team: var(--red); }
+[data-train="blue"], .keyword-dialog[data-team="blue"] { --keyword-team: var(--blue); }
+.keyword-dialog { width: min(460px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; color: inherit; background: var(--bg); border: 1px solid var(--line); border-top: 6px solid var(--keyword-team); border-radius: 18px; }
+.keyword-dialog::backdrop { background: rgb(10 20 24 / 65%); }
+.keyword-stage { display: grid; justify-items: center; gap: 18px; padding: clamp(16px, 5vw, 32px); text-align: center; }
+.keyword-players { display: flex; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.keyword-players li { display: grid; place-items: center; width: 42px; height: 42px; border: 2px solid var(--line); border-radius: 50%; font-weight: 800; }
+.keyword-players li[data-state="active"] { background: var(--court); border-color: var(--court); color: #fff; }
+.keyword-players li[data-state="done"] { border-color: var(--court); }
+.keyword-live { display: grid; gap: 8px; }
+.keyword-turn { font-weight: 800; }
+.keyword-stage h3 { font-size: clamp(22px, 6vw, 32px); line-height: 1.1; }
+#keywordDetail { font-weight: 600; }
+.keyword-progress { color: var(--muted); font-weight: 700; }
 .mictest { border: 2px solid var(--line, currentColor); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; }
 .mictest ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
 .mictest li { display: flex; justify-content: space-between; gap: 10px; }
