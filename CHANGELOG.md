@@ -2,6 +2,16 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.20.3] - 2026-12-09
+### Changed
+- Microphone button fills completely by state (bright green when listening, slate when paused, red on error/blocked) inside a single-line clock pill that scales up on tablets.
+- Green serving half adds an outer white rim outside its dark navy ring so it never blends into a black tablet bezel from across the court.
+- Tablet landscape layout (540 px high and up) lifts phone-era pixel ceilings for the centre strip, sets table (now in Oswald with red and green team bars), state badge, Bolo and bottom controls.
+- Advantage (AD) dims and shrinks the trailing side's 40 and adds a crisp white rim to AD on the green half.
+- Both halves use the high-contrast dark navy games chip with tighter label sizing so the game number dominates.
+- Between-games summary stays on screen for 11 s on change of ends and set breaks (6 s otherwise), and the finish screen shows the final set scores in large Oswald digits.
+- Service worker cache `padel-score-0.20.3`.
+
 ## [0.20.2] - 2026-12-08
 ### Fixed
 - Detector 2 opens the match microphone directly on tap, measures real microphone input, and keeps announcements out of its noise estimate. It adjusts the matching threshold using existing training samples and logs rejected sounds.

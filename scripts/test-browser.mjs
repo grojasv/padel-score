@@ -1173,6 +1173,85 @@ await test('bubble (kit 1.5): a tap on Bolo pops his new line', { width: 390, he
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.hero .bubble')).animationName), 'kit-bubble-pop', 'a new line pops');
 });
 
+// ---------- court tablet distance readability (1024×768 and 1280×800) ----------
+for (const [width, height] of [[1024, 768], [1280, 800]]) {
+  await test('tablet on court: single-line mic beacon, double green serve ring, scaled sets/controls, AD trail, large final score', { width, height, setup: { mode: 'doubles', deuce: 'advantage', timeLimit: 90 } }, async (page) => {
+    await page.addInitScript(() => localStorage.setItem('padel-score.lang', '"ca"'));
+    await page.goto(`${URL_}?season=christmas#/setup`);
+    await page.locator('#setupForm button[type=submit]').click();
+    await page.locator('.board').waitFor();
+    await page.waitForFunction(() => document.querySelector('.mic')?.dataset.state === 'listening', null, { timeout: 3000 });
+
+    // 1. Single-line .c-top pill and full-fill green mic beacon when listening.
+    const top = await page.evaluate(() => {
+      const c = document.querySelector('.m-clock').getBoundingClientRect();
+      const m = document.querySelector('.mic'), mr = m.getBoundingClientRect();
+      return { sameRow: Math.abs((c.top + c.height / 2) - (mr.top + mr.height / 2)) < 6, micBg: getComputedStyle(m).backgroundColor };
+    });
+    assert.ok(top.sameRow, 'clock and mic stay on one line even with a 1:30:00 limit');
+    assert.equal(top.micBg, 'rgb(30, 215, 96)', 'listening fills the whole mic button bright green');
+
+    // Busy match at AD-40 match point, then check Green serving ring, AD trailing dim, dark games chip, scaled sets/undo, and hat clearance.
+    await page.locator('.mic').click();
+    await page.waitForFunction(() => document.querySelector('.mic')?.dataset.state === 'off', null, { timeout: 3000 });
+    await busyBoard(page);
+    await tap(page, 'blue'); // 40-30
+    await tap(page, 'blue'); // 40-40
+    await tap(page, 'blue'); // 40-AD (Green advantage)
+    await page.waitForFunction(() => document.querySelector('.centre .bolo-wrap svg[data-kit-costume]'), null, { timeout: 3000 });
+    await settle(page);
+
+    await fits(page, [...BOARD, '.sets', '.m-badge'], 'tablet board at 40-AD');
+    await halvesHold(page, 'tablet halves hold at 40-AD');
+
+    const check = await page.evaluate(() => {
+      const cs = (s) => getComputedStyle(document.querySelector(s));
+      const rect = (s) => document.querySelector(s).getBoundingClientRect();
+      const hat = [...document.querySelectorAll('.centre .bolo-wrap .kit-costume')].map((g) => g.getBoundingClientRect()).reduce((a, b) => (b.top < a.top ? b : a));
+      // Switch server to blue in DOM check via class check after checking red chip, or check .h-blue.serving rule by toggling class briefly:
+      const blueHalf = document.querySelector('.half.h-blue');
+      const hadServing = blueHalf.classList.contains('serving');
+      blueHalf.classList.add('serving');
+      const blueRing = getComputedStyle(blueHalf).boxShadow;
+      if (!hadServing) blueHalf.classList.remove('serving');
+      return {
+        blueRing,
+        redChip: cs('.h-red .h-games').backgroundColor,
+        blueChip: cs('.h-blue .h-games').backgroundColor,
+        setsFont: cs('.sets').fontFamily,
+        setsSize: parseFloat(cs('.sets').fontSize),
+        undoH: rect('.undo-big').height,
+        trailOp: parseFloat(cs('.h-red .h-points.trail').opacity),
+        advShadow: cs('.h-blue .h-points.adv').textShadow,
+        badgeLeft: rect('.m-badge').left,
+        redPtsRight: rect('.h-red .h-points').right,
+        hatTop: hat.top,
+        badgeBottom: rect('.m-badge').bottom,
+      };
+    });
+    assert.ok(check.blueRing.includes('rgb(255, 255, 255)') && check.blueRing.includes('rgb(11, 21, 48)'), 'green serving ring has outer white + inner navy double ring');
+    assert.match(check.redChip, /rgba\(11, 21, 48/, 'red games chip uses high-contrast dark navy');
+    assert.match(check.blueChip, /rgba\(11, 21, 48/, 'green games chip uses high-contrast dark navy');
+    assert.match(check.setsFont, /Oswald/, 'sets table uses Oswald scoreboard digits');
+    assert.ok(check.setsSize >= 56, `tablet sets scale up (${check.setsSize}px)`);
+    assert.ok(check.undoH >= 56, `tablet undo scales up (${check.undoH}px)`);
+    assert.ok(check.trailOp < 0.45, `trailing 40 dims behind AD (${check.trailOp})`);
+    assert.ok(check.advShadow.includes('rgb(255, 255, 255)'), 'green AD gets a crisp white rim');
+    assert.ok(check.hatTop >= check.badgeBottom - 1, `tablet hat (${Math.round(check.hatTop)}) clears badge (${Math.round(check.badgeBottom)})`);
+
+    // Finish the match and check large Oswald final score on the finish screen.
+    for (const t of ['red', 'red', 'red']) await tap(page, t); // deuce -> AD red -> match red
+    await page.locator('.m-finish').waitFor();
+    await fits(page, ['.m-finish h2', '.m-finish .final', '.m-finish .btn'], 'tablet finish panel');
+    const fin = await page.evaluate(() => {
+      const cs = getComputedStyle(document.querySelector('.m-finish .final'));
+      return { font: cs.fontFamily, size: parseFloat(cs.fontSize) };
+    });
+    assert.match(fin.font, /Oswald/, 'final score uses Oswald digits');
+    assert.ok(fin.size >= 48, `tablet final score scales up (${fin.size}px)`);
+  });
+}
+
 await browser.close();
 server.close();
 console.log(`${passed} passed${failed ? `, ${failed} FAILED` : ''}`);

@@ -600,10 +600,12 @@
     // ---------- the big summary between games: readable from the far end of the court ----------
     let summary = null, summaryTimer = null;
     const SUMMARY_MS = 6000;
+    const SUMMARY_LONG_MS = 11000;
     function showSummary(events, team) {
       summary = { events, team, at: Date.now() };
       clearTimeout(summaryTimer);
-      summaryTimer = setTimeout(hideSummary, SUMMARY_MS);
+      const long = events.includes('changeEnds') || events.includes('set');
+      summaryTimer = setTimeout(hideSummary, long ? SUMMARY_LONG_MS : SUMMARY_MS);
     }
     function hideSummary() {
       clearTimeout(summaryTimer);
@@ -738,7 +740,9 @@
       const sv = Scoring.server(s);
       const serving = !s.finished && sv.team === team;
       const svName = names(team)[sv.player];
-      const pts = String(Scoring.display(s)[team]);
+      const disp = Scoring.display(s);
+      const pts = String(disp[team]);
+      const trail = disp[Scoring.other(team)] === 'AD';
       const games = s.tiebreak === 'stb' ? '–' : String(s.games[team]);
       // The old number leaves and the new one comes in. The old one is drawn by CSS (data-v), so the text of
       // .h-points is always just the score.
@@ -748,7 +752,7 @@
       return `<button class="half h-${team}${serving ? ' serving' : ''}${pulse?.team === team && Date.now() < pulse.until ? ' scored' : ''}" data-team="${team}" type="button" aria-label="${esc(teamLabel(team))}">
         <span class="h-name">${esc(teamLabel(team))}</span>
         <span class="h-serve${serving ? '' : ' off'}">${BALL} ${esc(serving ? svName || t(TEXT.server) : t(TEXT.server))}</span>
-        <span class="h-points${pts === 'AD' ? ' adv' : ''}${rollDir === 'down' ? ' down' : ''}">${roll}</span>
+        <span class="h-points${pts === 'AD' ? ' adv' : trail ? ' trail' : ''}${rollDir === 'down' ? ' down' : ''}">${roll}</span>
         <span class="h-games"><small>${esc(t(TEXT.games))}</small> <b${was && was.games !== games ? ' class="pop"' : ''}>${games}</b></span>
         ${sk && sk.team === team ? `<span class="h-streak" aria-hidden="true"><span>🔥</span><span>${sk.n}</span></span>` : ''}
       </button>`;

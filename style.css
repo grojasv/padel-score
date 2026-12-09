@@ -173,6 +173,7 @@ main { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
 @media (prefers-reduced-motion: reduce) {
   .bolo-wrap.idle .bolo-body, .bolo-wrap.bounce .bolo-body, .centre .bolo-wrap, .centre .bolo-wrap.powering, .bolo-eyes,
   .r-old, .r-new, .half.scored::after, .h-games b.pop, .h-streak, .centre .bolo-wrap.onfire::after { animation: none; }
+  .h-points { transition: none; }
   .r-old, .half.scored::after { display: none; }
   .power-flash, .fx-confetti, .fx-court { display: none; }
 }
@@ -323,7 +324,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .half {
-  --h-ink: #fff; --h-shadow: rgba(0, 0, 0, 0.25); --h-ring: var(--serve); --h-pill: var(--serve); --h-pill-ink: #12203d; --h-chip: rgba(0, 0, 0, 0.3); --h-adv: var(--gold);
+  --h-ink: #fff; --h-shadow: rgba(0, 0, 0, 0.25); --h-ring: var(--serve); --h-pill: var(--serve); --h-pill-ink: #12203d; --h-chip: rgba(11, 21, 48, 0.88); --h-chip-edge: rgba(255, 255, 255, 0.24); --h-adv: var(--gold);
   border: 0; margin: 0; padding: var(--pad); cursor: pointer; color: var(--h-ink); position: relative; overflow: hidden; grid-row: 1;
   display: grid; grid-template-rows: auto auto 1fr auto; justify-items: center; align-items: center; text-align: center;
 }
@@ -334,17 +335,21 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .h-red { background: radial-gradient(farthest-side, var(--half-red), var(--half-red-dark)); }
 .h-blue {
   background: radial-gradient(farthest-side, var(--half-green), var(--half-green-dark));
-  --h-ink: var(--half-ink); --h-shadow: rgba(255, 255, 255, 0.3); --h-ring: var(--half-ink); --h-pill: var(--half-ink); --h-pill-ink: var(--serve); --h-chip: rgba(11, 21, 48, 0.9); --h-adv: var(--half-ink);
+  --h-ink: var(--half-ink); --h-shadow: rgba(255, 255, 255, 0.3); --h-ring: var(--half-ink); --h-pill: var(--half-ink); --h-pill-ink: var(--serve); --h-chip: rgba(11, 21, 48, 0.9); --h-chip-edge: rgba(11, 21, 48, 0.2); --h-adv: var(--half-ink);
 }
 /* Numbers in Oswald: tall, condensed scoreboard digits, so the same width holds much taller numbers. */
-.h-points, .h-games b, .s-team b, .m-clock { font-family: Oswald, Rubik, sans-serif; }
-.h-name { font-family: Bungee, Rubik, sans-serif; font-size: clamp(16px, 7vh, 60px); line-height: 1.1; text-transform: uppercase; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Serving: a thick ball-yellow ring round the half and a yellow pill with the server. Readable from the far end. */
-.h-serve { font-size: clamp(14px, 5.5vh, 44px); font-weight: 800; line-height: 1.2; padding: 0.05em 0.6em; border-radius: 999px; background: var(--h-pill); color: var(--h-pill-ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-points, .h-games b, .sets, .s-team b, .m-clock, .m-finish .final { font-family: Oswald, Rubik, sans-serif; }
+.h-name { font-family: Bungee, Rubik, sans-serif; font-size: clamp(16px, 7vh, 76px); line-height: 1.1; text-transform: uppercase; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Serving: a thick ball-yellow ring round the half and a yellow pill with the server. On green, an outer white rim keeps
+ * the dark serving ring from melting into a tablet's black bezel when viewed from across the court. */
+.h-serve { font-size: clamp(14px, 5.5vh, 62px); font-weight: 800; line-height: 1.2; padding: 0.05em 0.6em; border-radius: 999px; background: var(--h-pill); color: var(--h-pill-ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .h-serve.off { visibility: hidden; }
-.half.serving { box-shadow: inset 0 0 0 clamp(6px, 1.8vh, 16px) var(--h-ring); }
-.h-points { font-weight: 700; font-size: clamp(80px, min(64vh, 35vw), 760px); line-height: 0.95; font-variant-numeric: tabular-nums; text-shadow: 0 6px 0 var(--h-shadow); }
+.half.serving { --ring: clamp(6px, 1.9vh, 20px); box-shadow: inset 0 0 0 var(--ring) var(--h-ring); }
+.h-blue.serving { box-shadow: inset 0 0 0 calc(var(--ring) * 0.5) #fff, inset 0 0 0 calc(var(--ring) * 1.15) var(--h-ring); }
+.h-points { font-weight: 700; font-size: clamp(80px, min(64vh, 35vw), 760px); line-height: 0.95; font-variant-numeric: tabular-nums; text-shadow: 0 6px 0 var(--h-shadow); transition: opacity 0.2s ease, transform 0.2s ease; }
 .h-points.adv { color: var(--h-adv); }
+.h-blue .h-points.adv { text-shadow: -3px -3px 0 #fff, 3px -3px 0 #fff, -3px 3px 0 #fff, 3px 3px 0 #fff, 0 6px 0 rgba(11, 21, 48, 0.35); }
+.h-points.trail { opacity: 0.34; transform: scale(0.8); }
 /* A point: the old number slides out and the new one in (down for an undo), and the half that scored flashes. */
 .h-points { position: relative; }
 .h-points i { display: block; font-style: normal; }
@@ -365,9 +370,9 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .centre .bolo-wrap.onfire::after { content: '🔥'; position: absolute; right: -22%; top: -8%; font-size: clamp(14px, 6vh, 30px); line-height: 1; animation: flicker 0.5s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 .centre .bolo-wrap.onfire:has(.bolo-hair.gold)::after { display: none; }
 @keyframes flicker { from { transform: scale(0.9) rotate(-6deg); } to { transform: scale(1.15) rotate(6deg); } }
-.h-games { font-size: clamp(22px, 17vh, 150px); line-height: 1.1; font-weight: 800; color: #fff; background: var(--h-chip); padding: 0 0.4em; border-radius: 0.3em; font-variant-numeric: tabular-nums; }
+.h-games { display: inline-flex; align-items: center; justify-content: center; gap: 0.16em; font-size: clamp(22px, 17vh, 185px); line-height: 1.08; font-weight: 800; color: #fff; background: var(--h-chip); box-shadow: inset 0 0 0 2px var(--h-chip-edge); padding: 0 0.34em; border-radius: 0.28em; font-variant-numeric: tabular-nums; }
 .h-games b { font-weight: 700; }
-.h-games small { font-size: 0.3em; font-weight: 600; text-transform: uppercase; opacity: 0.85; vertical-align: middle; }
+.h-games small { font-size: clamp(11px, 0.22em, 34px); font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; opacity: 0.82; }
 .centre {
   grid-column: 1 / -1; grid-row: 1; justify-self: center; width: var(--mid); z-index: 1; pointer-events: none; /* taps between the floating pieces go to the half below */
   display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px;
@@ -376,36 +381,42 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .centre > * { pointer-events: auto; }
 /* The line where the halves meet, like the centre line of the court. */
 .centre::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: rgba(255, 255, 255, 0.6); pointer-events: none; }
-/* The clock and the mic share a white pill. */
+/* The clock and the mic share a single-line white pill; the whole mic circle changes colour by state for court distance. */
 .c-top {
-  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 6px; max-width: 100%;
-  padding: 2px 8px; border-radius: 999px; background: #f4f6fb; color: #0b1530;
+  display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 6px; width: max-content;
+  padding: clamp(2px, 0.5vh, 6px) clamp(8px, 1.2vh, 14px); border-radius: 999px; background: #f4f6fb; color: #0b1530;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
 }
 .c-top .m-clock.low { color: #c1121f; }
 .c-top .mic::after { border-color: #f4f6fb; }
-.m-clock { font-weight: 800; font-size: clamp(14px, min(7vh, 3.6vw), 48px); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.m-clock.long { font-size: clamp(13px, min(5.5vh, 2.6vw), 36px); } /* 1:30:00: smaller, the clock is not the point */
+.m-clock { font-weight: 800; font-size: clamp(14px, min(7vh, 3.6vw), 52px); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.m-clock.long { font-size: clamp(13px, min(5.5vh, 2.8vw), 42px); } /* 1:30:00: smaller, the clock is not the point */
 .m-clock.limit::before { content: '⏳ '; font-size: 0.7em; }
 .m-clock.low { color: var(--gold); animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0.4; } }
-.mic { flex: none; border: 0; width: 34px; height: 34px; border-radius: 50%; background: #2a3a66; color: #fff; cursor: pointer; font-size: 18px; position: relative; display: flex; align-items: center; justify-content: center; padding: 0; }
-/* The mic looks 34 px but takes a 44 px tap: a clear border round it, taken back by the margin, so the pill keeps its size. */
-.c-top .mic { width: 44px; height: 44px; margin: -5px; border: 5px solid transparent; background-clip: padding-box; }
-.mic::after { content: ''; position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; border-radius: 50%; background: #7a86a6; border: 2px solid #0b1530; }
-.mic[data-state="listening"]::after { background: #2ee66b; }
+.mic { --mic: clamp(34px, 5.4vh, 50px); flex: none; border: 0; width: var(--mic); height: var(--mic); border-radius: 50%; background: #56658a; color: #fff; cursor: pointer; font-size: calc(var(--mic) * 0.53); position: relative; display: flex; align-items: center; justify-content: center; padding: 0; }
+/* Under 44 px visual size, a clear border taken back by its margin keeps a 44 px tap without growing the pill. */
+.c-top .mic { --mic-pad: max(0px, calc((44px - var(--mic)) / 2)); width: calc(var(--mic) + 2 * var(--mic-pad)); height: calc(var(--mic) + 2 * var(--mic-pad)); margin: calc(-1 * var(--mic-pad)); border: var(--mic-pad) solid transparent; background-clip: padding-box; }
+.mic::after { content: ''; position: absolute; right: 0; bottom: 0; width: max(11px, calc(var(--mic) * 0.28)); height: max(11px, calc(var(--mic) * 0.28)); border-radius: 50%; background: #7a86a6; border: 2px solid #0b1530; }
+.mic[data-state="listening"] { background: #1ed760; color: #0b1530; box-shadow: inset 0 0 0 2px rgba(11, 21, 48, 0.2); }
+.mic[data-state="listening"]::after { background: #16a34a; }
+.mic[data-state="paused"] { background: #56658a; color: #fff; }
 .mic[data-state="paused"]::after { background: #7a86a6; }
-.mic[data-state="off"] { opacity: 0.55; }
-.mic[data-state="off"]::before { content: ''; position: absolute; left: 50%; top: 4px; bottom: 4px; width: 3px; margin-left: -1.5px; background: var(--red); border-radius: 2px; transform: rotate(45deg); }
-.mic[data-state="error"]::after, .mic[data-state="denied"]::after, .mic[data-state="untrained"]::after { background: var(--red); }
-.sets { border-collapse: separate; border-spacing: 0; background: rgba(11, 21, 48, 0.9); border-radius: 10px; font-weight: 800; font-size: clamp(15px, 6.5vh, 40px); font-variant-numeric: tabular-nums; }
-.sets td { padding: 1px 8px; text-align: center; border-left: 1px solid rgba(255, 255, 255, 0.2); }
-.sets td:first-child { border-left: 0; }
-.sets .r td { color: #ff8a93; } .sets .b td { color: #4ade80; }
-.sets sup { font-size: 0.6em; }
-.m-badge { min-height: 1.3em; font-weight: 800; color: var(--gold); text-transform: uppercase; font-size: clamp(13px, 5.5vh, 34px); line-height: 1.1; text-align: center; }
+.mic[data-state="off"] { background: #2a3a66; color: rgba(255, 255, 255, 0.78); }
+.mic[data-state="off"]::before { content: ''; position: absolute; left: 50%; top: 14%; bottom: 14%; width: 3.5px; margin-left: -1.75px; background: #ff4d5a; border-radius: 2px; transform: rotate(45deg); }
+.mic[data-state="error"], .mic[data-state="denied"], .mic[data-state="untrained"] { background: var(--red); color: #fff; }
+.mic[data-state="error"]::after, .mic[data-state="denied"]::after, .mic[data-state="untrained"]::after { background: #9c0f22; }
+.sets { border-collapse: separate; border-spacing: 0; overflow: hidden; background: rgba(11, 21, 48, 0.94); border-radius: 10px; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25), 0 3px 0 rgba(0, 0, 0, 0.35); font-weight: 700; font-size: clamp(16px, 6.8vh, 76px); line-height: 1.08; font-variant-numeric: tabular-nums; }
+.sets td { padding: 2px 0.32em; text-align: center; border-left: 1px solid rgba(255, 255, 255, 0.2); }
+.sets td:first-child { border-left: 0; padding-left: 0.42em; }
+.sets .r td:first-child { box-shadow: inset 5px 0 0 var(--half-red); }
+.sets .b td:first-child { box-shadow: inset 5px 0 0 var(--half-green); }
+.sets .b td { border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.sets .r td { color: #ff8a93; } .sets .b td { color: #7ef442; }
+.sets sup { font-size: 0.58em; }
+.m-badge { min-height: 1.3em; font-weight: 800; color: var(--gold); text-transform: uppercase; font-size: clamp(13px, min(5.5vh, 3.6vw), 48px); line-height: 1.1; text-align: center; }
 .m-badge { position: relative; z-index: 3; flex: none; width: max-content; max-width: calc(100% + 24px); } /* over Bolo's hair during the transformation; never squeezed, and a little wider than the column, so «Pilota de partit» takes 2 lines, not 3 spilling out of its box */
-.m-badge:not(:empty) { background: rgba(11, 21, 48, 0.9); border-radius: 10px; padding: 2px 8px; }
+.m-badge:not(:empty) { background: rgba(11, 21, 48, 0.94); border-radius: 10px; padding: 2px 8px; box-shadow: inset 0 0 0 2px rgba(255, 207, 36, 0.75), 0 3px 0 rgba(0, 0, 0, 0.35); }
 .centre .bolo-wrap { width: min(100%, 24vh, 150px); width: min(100%, 24svh, 150px); flex: 0 1 auto; cursor: pointer; } /* svh: the height left by the browser bars */
 /* A seasonal hat rises above Bolo's box (the kit says how far, as a share of his height: --kit-hat-room). Sideways he
    stands right under the badge, which hid the hat's tip: room above him, and a smaller Bolo so the column keeps its height. */
@@ -465,10 +476,10 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .m-overlay span { font-size: clamp(16px, 5vh, 26px); font-weight: 700; }
 .m-finish, .m-edit { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(8, 14, 32, 0.88); }
 .m-finish { flex-direction: column; text-align: center; gap: 6px; }
-.m-finish h2 { margin: 0; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: clamp(26px, 11vh, 56px); }
+.m-finish h2 { margin: 0; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: clamp(26px, 10vh, 74px); line-height: 1.08; }
 .m-finish.c-red h2 { color: #ff8a93; } .m-finish.c-blue h2 { color: #4ade80; }
-.m-finish p { margin: 0; font-size: clamp(14px, 5vh, 22px); }
-.m-finish .final { font-weight: 800; font-variant-numeric: tabular-nums; }
+.m-finish p { margin: 0; font-size: clamp(14px, 5vh, 26px); }
+.m-finish .final { font-size: clamp(24px, min(8vh, 7.5vw), 68px); font-weight: 700; line-height: 1.1; color: var(--gold); font-variant-numeric: tabular-nums; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 .match .btn { color: #fff; border-color: #fff; background: transparent; font-size: clamp(14px, 4.5vh, 18px); min-height: 44px; }
 .match .btn.go { background: var(--go); }
@@ -486,6 +497,21 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 .chip { border: 2px solid; border-radius: 999px; background: transparent; padding: 6px 10px; min-height: 44px; font-weight: 700; cursor: pointer; color: #fff; }
 .chip.c-red { border-color: var(--red); } .chip.c-blue { border-color: var(--blue); }
 .chip.on.c-red { background: var(--red); } .chip.on.c-blue { background: var(--blue); }
+
+/* Tablets on the court (landscape, 540 px high and up): lift phone-era caps so sets, badges, Bolo and controls scale up. */
+@media (orientation: landscape) and (min-height: 540px) {
+  .board { --mid: clamp(160px, 18vw, 250px); }
+  .h-points { font-size: clamp(80px, min(62vh, 33.5vw), 760px); }
+  .sets { font-size: clamp(38px, 7.8vh, 80px); border-radius: 14px; }
+  .sets .r td:first-child { box-shadow: inset 8px 0 0 var(--half-red); }
+  .sets .b td:first-child { box-shadow: inset 8px 0 0 var(--half-green); }
+  .m-badge { max-width: calc(100% + 16px); }
+  .m-badge:not(:empty) { padding: 4px 14px; border-radius: 14px; }
+  .centre .bolo-wrap { width: calc(min(100%, 24svh, 210px) / (1 + 1.1 * var(--kit-hat-room, 0))); }
+  .undo-big, .more { height: clamp(50px, 7.6vh, 66px); border-width: 3px; }
+  .undo-big span { font-size: clamp(24px, 4.4vh, 36px); }
+  .more { font-size: clamp(18px, 3.2vh, 28px); }
+}
 
 /* Portrait fallback: one half on top, the strip with the clock, Bolo and the buttons in the middle (in the two
    halves' colours, no dark band), the other half below. */
@@ -510,6 +536,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
   .c-tools { grid-area: tools; }
   .m-bubble { grid-area: bubble; }
   .m-clock { font-size: 24px; }
+  .mic { --mic: 34px; }
   .c-tools { padding: 0; }
   .undo-big, .more { height: 44px; }
   .undo-big span { font-size: 22px; } .undo-big small { display: block; font-size: 14px; }
@@ -534,7 +561,7 @@ body.playing .top, body.playing main, body.playing .foot { display: none; }
 
 /* Bolo celebrates beside the result (landscape), above it (portrait). */
 .m-finish { flex-direction: row; gap: 16px; }
-.f-bolo { width: min(34vh, 30vw, 180px); flex: none; }
+.f-bolo { width: min(34vh, 30vw, 240px); flex: none; }
 .f-text { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .m-finish .final sup { font-size: 0.6em; }
 @media (orientation: portrait) { .m-finish { flex-direction: column; } .f-bolo { width: min(40vw, 160px); } .m-finish h2 { font-size: clamp(26px, 9vw, 40px); } }

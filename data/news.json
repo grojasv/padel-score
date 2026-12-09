@@ -1,5 +1,16 @@
 [
   {
+    "id": 18,
+    "version": "0.20.3",
+    "date": "2026-12-09",
+    "emoji": "👀",
+    "text": {
+      "es": "En tablet se me ve mucho mejor desde el fondo de la pista: el micro se ilumina entero, los sets y la ventaja destacan más, y el resumen aguanta en cada cambio de campo.",
+      "ca": "En tauleta se’m veu molt millor des del fons de la pista: el micro s’il·lumina sencer, els sets i l’avantatge destaquen més, i el resum aguanta en cada canvi de camp.",
+      "en": "On a tablet I’m much easier to read from the back of the court: the whole mic lights up, sets and advantage stand out more, and the summary stays up through change of ends."
+    }
+  },
+  {
     "id": 17,
     "version": "0.20.0",
     "date": "2026-12-08",

@@ -5,7 +5,7 @@
 // browser installs the new worker, which takes over at once and deletes every older cache.
 // Bolo's recorded voice clips are not in SHELL: kit/speech.js keeps them in its own cache, `padel-score-speech`, across
 // releases (their file names never change meaning), so this worker leaves that cache and those requests alone.
-const CACHE = 'padel-score-0.20.2';
+const CACHE = 'padel-score-0.20.3';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'match.js', 'scoring.js', 'pingpong.js', 'voice.js', 'mascot.js', 'fx.js', 'kit/speech.js', 'manifest.webmanifest',
   'keyword-signal.js', 'keyword-voice.js', 'keyword-mic.js',
   'CHANGELOG.md', 'app.json',
