@@ -2,6 +2,11 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.20.4] - 2026-12-23
+### Fixed
+- Catalan: «Xit», not «Xxt», in the mascot's secret line.
+- Service worker cache `padel-score-0.20.4`.
+
 ## [0.20.3] - 2026-12-09
 ### Changed
 - Microphone button fills completely by state (bright green when listening, slate when paused, red on error/blocked) inside a single-line clock pill that scales up on tablets.
