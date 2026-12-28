@@ -2,6 +2,11 @@
 
 All notable changes to Padel Score. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.21.0] - 2026-12-28
+### Added
+- Share the app: a button in the footer sends its name and address to somebody (kit 1.9.0).
+- Service worker cache `padel-score-0.21.0`.
+
 ## [0.20.6] - 2026-12-28
 ### Changed
 - **Played sideways on purpose:** `data-sideways` on `<html>`. In kit 1.8 phones are upright and a phone on its side is asked to turn; this scoreboard is read from across the court, so it keeps its sideways layout and never shows that screen (`kit/turn.js` is not loaded).
