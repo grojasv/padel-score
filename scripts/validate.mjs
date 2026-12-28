@@ -55,6 +55,7 @@ if (!shell.includes('data/lines.json')) err('data/lines.json is not in sw.js SHE
 const tag = (re, what) => { const m = html.match(re); if (!m) err(`index.html: no ${what}`); return m?.[1]; };
 if (/(?:src|href)="\//.test(html)) err('index.html: an absolute path (/…): use relative paths, the app keeps working from any base');
 tag(/<html lang="(es|ca|en)"/, '<html lang> set to the default language');
+tag(/<html [^>]*data-sideways/, 'data-sideways on <html>: the scoreboard is played sideways on purpose');
 tag(/name="viewport" content="[^"]*viewport-fit=cover/, 'viewport with viewport-fit=cover (safe areas)');
 const title = tag(/<title>([^<]+)<\/title>/, '<title>');
 tag(/<meta name="description" content="([^"]{20,})">/, 'meta description (one sentence)');

@@ -17,7 +17,7 @@ Decisions taken with Guille on 2026-11-06 in the planning session. The shell is 
   - the UMD mascot reused by `scripts/make-icons.mjs` (resvg via uv)
   - `CHANGELOG.md` (Keep a Changelog + SemVer)
   - the CLAUDE.md / SPEC.md / README.md layout
-- `manifest.webmanifest`: `orientation: "any"` (the hub is portrait, the scoreboard is landscape). Orientation lock only works in fullscreen, so the scoreboard shows a "turn your phone" hint in portrait and still works there with a stacked layout as fallback.
+- `manifest.webmanifest`: `orientation: "any"` (the hub is portrait, the scoreboard is landscape). Orientation lock only works in fullscreen, so the scoreboard shows a "turn your phone" hint in portrait and still works there with a stacked layout as fallback. The other RV Labs apps are upright on phones (kit 1.8); this one is played sideways on purpose, read from across the court: `data-sideways` on `<html>`, and `kit/turn.js` is not loaded.
 
 ### On the RV Labs kit (since 0.15.0)
 - The shared parts come from the kit in `kit/` (a checked copy from `grojasv/rvlabs-skeleton`, never edited here): the language switch (`Kit.i18n`), the footer and the install button with the iPhone or browser-menu help (`Kit.footer`, `Kit.install`), What's new and the changelog (`Kit.news`; the page around the list, with Bolo, stays the app's), updates (`Kit.update`), the intro's decision in `<head>` (`kit/intro.js`; Bolo's drop-in on the hub itself stays the app's), backup, costumes and secrets; since 0.17.0 Bolo's jingle and the moments' sounds (`Kit.sound`, kit 1.3) and the match result as a share card (`Kit.share`).
